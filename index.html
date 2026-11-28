@@ -959,7 +959,7 @@ function render(){navTrack();try{logoShow();}catch(e){}if(S.rows.length)compute(
   if(isSample)h+=`<div class="banner"><span><b>Data contoh fiktif.</b> Angka di bawah hanya ilustrasi cara kerja dashboard. Unggah ekspor SIPD/LRA Anda untuk analisis sungguhan.</span><label class="btn sm" for="fileIn">Unggah data</label></div>`;
   if(!C&&S.tab!=='data'&&S.tab!=='regulasi'){m.innerHTML=`<div class="panel empty">Belum ada data. Buka tab <a class="clk" data-tab="data">Unggah Data</a> untuk mengunggah berkas atau memuat data contoh.</div>`;navAfter();return;}
   h+=pageRib();
-  h+=({kelompok:vKelompok,ringkasan:vRingkasan,pohon:vPohon,skpd:vSkpd,mandatory:vMandatory,anomali:vAnomali,khusus:vKhusus,banding:vBanding,regulasi:vRegulasi,data:vData,output:vOutput,telusur:vTelusur,telaah:vTelaah}[S.tab])();m.innerHTML=h;dzDom(m);if(S.tab==='telaah')telFilter();
+  try{h+=({kelompok:vKelompok,ringkasan:vRingkasan,pohon:vPohon,skpd:vSkpd,mandatory:vMandatory,anomali:vAnomali,khusus:vKhusus,banding:vBanding,regulasi:vRegulasi,data:vData,output:vOutput,telusur:vTelusur,telaah:vTelaah}[S.tab])();}catch(e){console.error(e);h+=`<section class="panel" role="alert"><h3 style="margin:0 0 6px">Halaman ini belum dapat ditampilkan</h3><p class="small" style="margin:0 0 6px">Terjadi kesalahan saat mengolah data untuk halaman ini: <span class="mono">${esc(String(e&&e.message||e))}</span>. Data yang sudah diunggah tetap tersimpan. Buka tab lain atau periksa berkas pada tab Unggah Data, lalu kembali ke halaman ini. Bila berulang, simpan paket kerja dan sampaikan pesan kesalahan ini kepada pengelola dashboard.</p><button class="btn sm" data-tab="data">Buka Unggah Data</button></section>`;}m.innerHTML=h;dzDom(m);if(S.tab==='telaah')telFilter();
   {const kb=document.getElementById('kendali'),dO=document.getElementById('docOut');if(kb&&dO){kb.innerHTML=kendaliScan(dO);dzDom(kb);}}
   if(S.tab==='regulasi'&&S.regHl){const el=document.getElementById('reg-'+S.regHl);if(el)el.scrollIntoView({block:'center'});}navAfter();}
 
@@ -1550,7 +1550,7 @@ function posturRows(){const A=C.aggAll,mv=k=>A.get(k)?.m||0,pv=k=>A.get(k)?.p||0
   const calc=(f,k)=>k==='sd'?f('4')-f('5'):k==='net'?f('6.1')-f('6.2'):k==='sil'?f('4')-f('5')+f('6.1')-f('6.2'):f(k);
   return L.map(([k,n,b])=>({k,n,b,m:calc(mv,k),p:calc(pv,k),v:calc(v,k)}));}
 function posturTable(){const R=posturRows(),both=C.both&&jenis()!=='lpj';
-  if(jenis()==='lpj'){const ag=r=>C.hasP?r.p:r.m;return `<table><thead><tr><th>Uraian</th><th class="num">Anggaran (Rp)</th><th class="num">Realisasi (Rp)</th><th class="num">%</th><th class="num">Lebih/(kurang) (Rp)</th></tr></thead><tbody>${R.map(r=>`<tr${r.b?' style="font-weight:bold"':''}><td>${r.k.length<4&&/\d/.test(r.k)?r.k+' ':''}${r.n}</td><td class="num">${fmt(ag(r))}</td><td class="num">${fmt(r.v)}</td><td class="num">${ag(r)?pct(r.v/ag(r)):'–'}</td><td class="num">${fmt(r.v-ag(r))}</td></tr>`).join('')}</tbody></table>`;}
+  if(jenis()==='lpj'){const ag=r=>C.hasP?r.p:r.m;return `<table><thead><tr><th>Uraian</th><th class="num">Anggaran (Rp)</th><th class="num">Realisasi (Rp)</th><th class="num">%</th><th class="num">Lebih/(kurang) (Rp)</th></tr></thead><tbody>${R.map(r=>`<tr${r.b?' style="font-weight:bold"':''}><td>${r.k.length<4&&/\d/.test(r.k)?r.k+' ':''}${r.n}</td>${C.hasR?`<td class="num">${fmt(ag(r))}</td><td class="num">${fmt(r.v)}</td><td class="num">${ag(r)?pct(r.v/ag(r)):'–'}</td><td class="num">${fmt(r.v-ag(r))}</td>`:`<td class="num">${fmt(ag(r))}</td><td class="num">${PHK('…','Realisasi (LRA) belum diunggah')}</td><td class="num">–</td><td class="num">–</td>`}</tr>`).join('')}</tbody></table>`;}
   return `<table><thead><tr><th>Uraian</th>${both?'<th class="num">Semula (Rp)</th><th class="num">Menjadi (Rp)</th><th class="num">Bertambah/(Berkurang)</th><th class="num">%</th>':'<th class="num">Anggaran (Rp)</th>'}</tr></thead><tbody>${R.map(r=>`<tr${r.b?' style="font-weight:bold"':''}><td>${r.k.length<4&&/\d/.test(r.k)?r.k+' ':''}${r.n}</td>${both?`<td class="num">${fmt(r.m)}</td><td class="num">${fmt(r.p)}</td><td class="num">${fmt(r.p-r.m)}</td><td class="num">${r.m?pct((r.p-r.m)/Math.abs(r.m)):'–'}</td>`:`<td class="num">${fmt(r.v)}</td>`}</tr>`).join('')}</tbody></table>`;}
 const stTxt=s=>({ok:'<b class="ok">Memenuhi</b>',bad:'<b class="bad">Belum memenuhi</b>',warn:'Perlu perhatian',na:'Data belum cukup',info:'Informasi'}[s]);
 function testsTable(T){return `<table><thead><tr><th class="c">No</th><th>Uraian</th><th class="num">Nilai (Rp)</th><th class="num">Basis (Rp)</th><th class="num">%</th><th class="c">Ketentuan</th><th>Status</th><th class="num">Kekurangan/ kelebihan (Rp)</th><th>Dasar hukum</th></tr></thead><tbody>${T.map((t,i)=>`<tr><td class="c">${i+1}</td><td>${esc(t.name)}${t.proxy?' *':''}</td><td class="num">${fmt(t.val)}</td><td class="num">${t.basis!=null?fmt(t.basis):'–'}</td><td class="num">${t.ratio!=null?pct(t.ratio):'–'}</td><td class="c">${t.th?(t.dir==='max'?'≤ ':'≥ ')+pct(t.th,t.th<.01?2:0):t.id==='silpa'?'nihil':'–'}</td><td>${stTxt(t.status)}</td><td class="num">${t.gap?fmt(t.gap):'–'}</td><td>${t.dasar.map(regName).join('; ')}</td></tr>`).join('')}</tbody></table>`;}
@@ -4467,11 +4467,11 @@ const esCut=(t,n)=>{t=String(t||'').trim();if(t.length<=n)return t;const c=t.las
 /* ringkas isi satu butir SK: kalimat berangka, temuan, dan arahan */
 const ES_NOTE=/^(Catatan teknis|Catatan penulisan|Penulisan Produk Hukum|Produk hukum daerah dicetak|Kertas bertanda khusus|Tanda\s.{0,3}[–-].{0,3}\s*menunjukkan|Nilai bertanda|Teks berlatar)/i;
 const esClean=t=>String(t||'').replace(/\s*\[[^\]]{0,200}\]/g,'').replace(/^(Untuk itu|Sehubungan dengan hal tersebut|Dengan demikian|Oleh karena itu),\s*/i,'').replace(/^./,c=>c.toUpperCase());
-function esPick(txt){const S0=esSent(txt).filter(s=>!ES_NOTE.test(s)).map(esClean).filter(s=>s.length>3);if(!S0.length)return '';
+function esPick(txt,cap){cap=cap||900;const S0=esSent(txt).filter(s=>!ES_NOTE.test(s)).map(esClean).filter(s=>s.length>3);if(!S0.length)return '';
   const num=s=>/Rp\s?[\d.]+|\d+,\d+\s?%|\d+\s?%/.test(s),fnd=s=>/(belum|tidak sesuai|tidak memenuhi|selisih|kekurangan|kelebihan|melebihi|terindikasi|masih terdapat|tidak tercantum|tidak konsisten)/i.test(s),rec=s=>/\b(agar|harus|supaya|wajib)\b/i.test(s);
-  const sel=new Set();let a=0,b=0,c=0;S0.forEach((s,i)=>{if(num(s)&&a<2){sel.add(i);a++;}});S0.forEach((s,i)=>{if(fnd(s)&&!sel.has(i)&&b<2){sel.add(i);b++;}});S0.forEach((s,i)=>{if(rec(s)&&!sel.has(i)&&c<1){sel.add(i);c++;}});
+  const sel=new Set();let a=0,b=0,c=0;S0.forEach((s,i)=>{if(num(s)&&a<3){sel.add(i);a++;}});S0.forEach((s,i)=>{if(fnd(s)&&!sel.has(i)&&b<3){sel.add(i);b++;}});S0.forEach((s,i)=>{if(rec(s)&&!sel.has(i)&&c<2){sel.add(i);c++;}});
   if(!sel.size){sel.add(0);if(S0[1])sel.add(1);}
-  let out='';for(const i of [...sel].sort((x,y)=>x-y)){const s=S0[i];if((out+' '+s).length>560){if(!out)out=esCut(s,560);break;}out+=(out?' ':'')+s;}return out;}
+  let out='';for(const i of [...sel].sort((x,y)=>x-y)){const s=S0[i];if((out+' '+s).length>cap){if(!out)out=esCut(s,cap);break;}out+=(out?' ':'')+s;}return out;}
 /* model isi SK: BAB > bagian > butir */
 function esModel(){const sk=skModel(),di=sk.di;const box=document.createElement('div');box.innerHTML=sk.body;
   const tx=el=>dz((el.textContent||'').replace(/\s+/g,' ').trim());
@@ -4484,7 +4484,7 @@ function esModel(){const sk=skModel(),di=sk.di;const box=document.createElement(
     ensureSub();
     if(n.tagName==='H3'||n.tagName==='H4'){const m=t.match(/^([A-Z0-9]{1,2})\.\s*(.*)$/);sub={mk:m?m[1]:'',t:m?m[2]:t,items:[],tabs:[]};bab.subs.push(sub);it=null;par=null;continue;}
     if(n.tagName==='P'&&/tcap/.test(n.className)){const m=t.match(/^Tabel\s+(\d+)\s*(.*)$/);if(m){const o={n:+m[1],t:m[2]};if(it)it.tabs.push(o);if(sub)sub.tabs.push(o);bab.tabs.push(o);}continue;}
-    if(n.tagName==='TABLE')continue;
+    if(n.tagName==='TABLE'){const tg=it||sub||bab;const o=tg&&tg.tabs[tg.tabs.length-1];if(o&&!o.rows)o.rows=esTab(n);continue;}
     const b=n.tagName==='P'&&n.firstElementChild&&n.firstElementChild.tagName==='B'&&tx(n.firstElementChild).length>=t.length*0.8&&t.length<220;
     if(b){const m=t.match(/^(\d{1,2}[.)]|[a-z][.)]|[A-Z]\.)\s*(.*)$/);const lv=!m?1:/^\d/.test(m[1])?1:/^[A-Z]/.test(m[1])?1:2;const ti=m?m[2]:t;if(lv===1)par={t:ti,lv:1};newIt(ti,lv);continue;}
     if(!it)newIt('',0);if(n.tagName==='P')it.txt.push(t);else for(const li of n.children){const v=tx(li);if(v)it.txt.push(v);}}
@@ -4492,104 +4492,146 @@ function esModel(){const sk=skModel(),di=sk.di;const box=document.createElement(
   const fix=L=>L.filter(x=>x.txt.length||x.tabs.length||!L.some(y=>y.grp===x.t&&y!==x));
   for(const b of babs){b.items=fix(b.items);for(const s of b.subs)s.items=fix(s.items);}
   return {di,babs:babs.filter(b=>b.t)};}
+/* ringkas tabel SK menjadi tabel kecil untuk slide */
+function esTab(tb){const cl=el=>dz((el.textContent||'').replace(/\s+/g,' ').trim());const body=[...tb.querySelectorAll('tbody tr')].map(tr=>[...tr.cells].map(cl));if(!body.length)return null;
+  const nc=Math.max(...body.map(r=>r.length));const hr=[...tb.querySelectorAll('thead tr')].map(tr=>[...tr.cells].map(cl));let head=hr.slice().reverse().find(r=>r.length===nc)||null;
+  if(!head&&hr.length){const r0=[...tb.querySelectorAll('thead tr')][0];const h=[];for(const c of r0.cells){const k=+c.colSpan||1;for(let i=0;i<k;i++)h.push(k>1?cl(c)+(i?'':''):cl(c));}if(h.length===nc)head=h;}
+  if(head&&head.every(x=>/^\d+$/.test(x)))head=hr.length>1?hr[hr.length-2].length===nc?hr[hr.length-2]:null:null;
+  let rows=body.filter(r=>r.length===nc&&r.some(x=>x&&x!=='–'));let cols=[...Array(nc).keys()];
+  if(nc>6)cols=[0,1,nc-3,nc-2,nc-1].filter((v,i,a)=>a.indexOf(v)===i);
+  if(cols.length>2&&rows.every(r=>/^\d{1,3}\.?$/.test(r[cols[0]]||'')||!r[cols[0]]))cols=cols.slice(1);
+  const tot=rows.filter(r=>/\b(jumlah|total)\b/i.test(r.join(' ')));let more=0;if(rows.length>7){const keep=rows.filter(r=>!tot.includes(r)).slice(0,6);more=rows.length-keep.length-Math.min(tot.length,1);rows=[...keep,...tot.slice(-1)];}
+  return {head:head?cols.map(i=>head[i]||''):null,rows:rows.map(r=>cols.map(i=>r[i]||'')),more};}
 /* status butir dari matriks konfirmasi */
-function esSifat(){const m={};try{const M=konfModel();for(const x of M.items){m[norm(x.judul)]=x.sifat;}}catch(e){}return m;}
+function esSifat(M){const m={};try{for(const x of M.items){m[norm(x.judul)]=x.sifat;}}catch(e){}return m;}
 /* --- penyusun elemen slide --- */
-function esSlides(){const {di,babs}=esModel();const SF=esSifat();const sl=[];const tahun=di.lpj?+di.ta+1:di.perub?di.ta:+di.ta-1;
+function esSlides(){const {di,babs}=esModel();let KM0=null;try{KM0=konfModel();}catch(e){}const SF=esSifat(KM0);const sl=[];const tahun=di.lpj?+di.ta+1:di.perub?di.ta:+di.ta-1;
   const jdl=`${di.lpj?'PERTANGGUNGJAWABAN PELAKSANAAN APBD':di.perub?'PERUBAHAN APBD':'APBD'} TAHUN ANGGARAN ${di.ta}`;
-  const lg=logoGet('L');const pg=()=>sl.length+1;
+  const lg=logoGet('L');const pg=()=>sl.length+1;const J=jenis(),both=C.both&&J!=='lpj';
   const T=(x,y,w,h,t,o={})=>({k:'tx',x,y,w,h,t,...o});const R=(x,y,w,h,fill,o={})=>({k:'rect',x,y,w,h,fill,...o});
-  const pnum=()=>T(ES_W-0.9,ES_H-0.45,0.6,0.3,String(pg()),{s:10,b:true,c:ESC_.tl,al:'right'});
-  const hdrR=()=>T(ES_W-4.6,0.3,4.3,1.1,[{t:'EXECUTIVE SUMMARY',b:true},{t:'HASIL EVALUASI RANPERDA',b:true},{t:jdl,b:true},{t:String(di.daerah).toUpperCase(),b:true}],{s:12,c:ESC_.tl,al:'right'});
+  const ftxt=`Executive Summary · Hasil Evaluasi ${di.apbdS} ${di.daerah} TA ${di.ta}`;
+  const foot=(x0)=>[R(x0||0.5,ES_H-0.42,ES_W-(x0||0.5)-0.5,0.012,'C9D9D9'),T(x0||0.5,ES_H-0.38,8,0.26,ftxt,{s:8,c:ESC_.mu}),T(ES_W-1.1,ES_H-0.38,0.6,0.26,String(pg()),{s:9,b:true,c:ESC_.tl,al:'right'})];
+  const band=(t,sub)=>[R(0,0,ES_W,0.9,ESC_.tl),R(0,0.9,ES_W,0.05,ESC_.ye),T(0.5,0.1,9.6,0.7,t,{s:21,b:true,c:'FFFFFF',va:'mid'}),T(9.4,0.1,3.45,0.7,[{t:String(di.daerah)},{t:di.apbdS+' TA '+di.ta}],{s:9,c:'D6EEEE',al:'right',va:'mid'})];
+  const push=(E,nt,x0)=>{E.push(...foot(x0));sl.push({els:E,nt});};
+  const rpS=v=>{const a=Math.abs(v||0),sg=v<0?'−':'';return a>=1e12?`${sg}Rp${(a/1e12).toLocaleString('id-ID',{maximumFractionDigits:2})} T`:a>=1e9?`${sg}Rp${(a/1e9).toLocaleString('id-ID',{maximumFractionDigits:2})} M`:`${sg}Rp${fmt(a)}`;};
+  const KM=KM0,IT=KM?KM.items:[];const cnt=k=>IT.filter(x=>x.sifat===k).length;
+  const TS=C.tests.filter(t=>t.th&&['ok','bad'].includes(t.status)),TSb=TS.filter(t=>t.status==='bad');
   /* 1. sampul */
-  {const E=[];E.push({k:'rect',x:8.2,y:-1.2,w:3.2,h:3.2,fill:ESC_.tn,rot:45},{k:'rect',x:10.4,y:0.9,w:3.4,h:3.4,fill:ESC_.tl,rot:45},{k:'rect',x:8.6,y:3.0,w:2.8,h:2.8,fill:'5FB3B3',rot:45},{k:'rect',x:10.9,y:5.4,w:3.0,h:3.0,fill:ESC_.dk,rot:45},{k:'rect',x:3.2,y:-1.0,w:2.0,h:2.0,fill:ESC_.tn,rot:45});
-    let x0=0.6;if(lg){E.push({k:'img',x:0.6,y:2.55,w:0.62,h:0.72,data:lg});x0=1.35;}
-    E.push(T(x0,2.55,6.4,0.75,[{t:'PEMERINTAH PROVINSI NUSA TENGGARA BARAT',b:true},{t:'BADAN KEUANGAN DAN ASET DAERAH',b:true},{t:'Bina Evaluasi Keuangan Kabupaten/Kota'}],{s:10,c:'1F3A93'}));
-    E.push(T(0.6,3.55,7.6,0.45,'EXECUTIVE SUMMARY',{s:20,b:true,c:'333333'}));
-    E.push(T(0.6,4.05,7.9,0.5,'HASIL EVALUASI RANCANGAN PERATURAN DAERAH',{s:18,b:true,i:true,c:ESC_.tm}));
-    E.push(T(0.6,4.6,7.9,1.5,[{t:String(di.daerah).toUpperCase()},{t:'TENTANG '+jdl}],{s:19,i:true,b:true,c:ESC_.tn}));
-    E.push(T(0.6,6.25,7.6,0.6,`Keputusan Gubernur Nusa Tenggara Barat Nomor ${S.doc.no||'…'} Tahun ${tahun}`,{s:12,c:ESC_.mu}));
+  {const E=[];E.push({k:'rect',x:8.2,y:-1.2,w:3.2,h:3.2,fill:ESC_.tn,rot:45},{k:'rect',x:10.4,y:0.9,w:3.4,h:3.4,fill:ESC_.tl,rot:45},{k:'rect',x:8.7,y:3.1,w:2.7,h:2.7,fill:'5FB3B3',rot:45},{k:'rect',x:10.9,y:5.2,w:3.0,h:3.0,fill:ESC_.dk,rot:45},{k:'rect',x:3.4,y:-1.1,w:1.9,h:1.9,fill:ESC_.tn,rot:45},{k:'rect',x:12.2,y:-0.6,w:1.6,h:1.6,fill:ESC_.ye,rot:45});
+    let x0=0.6;if(lg){E.push({k:'img',x:0.6,y:2.35,w:0.62,h:0.72,data:lg});x0=1.35;}
+    E.push(T(x0,2.35,6.4,0.75,[{t:'PEMERINTAH PROVINSI NUSA TENGGARA BARAT',b:true},{t:'BADAN KEUANGAN DAN ASET DAERAH',b:true},{t:'Bina Evaluasi Keuangan Kabupaten/Kota'}],{s:10,c:'1F3A93'}));
+    E.push(R(0.6,3.25,1.2,0.05,ESC_.ye),T(0.6,3.35,7.6,0.45,'EXECUTIVE SUMMARY',{s:20,b:true,c:'333333'}));
+    E.push(T(0.6,3.85,7.9,0.5,'HASIL EVALUASI RANCANGAN PERATURAN DAERAH',{s:18,b:true,i:true,c:ESC_.tm}));
+    E.push(T(0.6,4.4,7.9,1.3,[{t:String(di.daerah).toUpperCase()},{t:'TENTANG '+jdl}],{s:19,i:true,b:true,c:ESC_.tn}));
+    E.push(T(0.6,5.75,7.6,0.35,`Keputusan Gubernur Nusa Tenggara Barat Nomor ${S.doc.no||'…'} Tahun ${tahun}`,{s:12,c:ESC_.mu}));
+    E.push(R(0,ES_H-0.55,7.9,0.55,ESC_.li),T(0.6,ES_H-0.5,7.2,0.45,'Bahan laporan kepada Gubernur Nusa Tenggara Barat dan Kementerian Dalam Negeri',{s:10,i:true,c:ESC_.tl,va:'mid'}));
     sl.push({els:E,nt:'Sampul'});}
   /* 2. kerangka substansi */
-  {const rows=[];for(const b of babs){const subs=b.subs.length?b.subs.map(s=>({t:(s.mk?s.mk+'. ':'')+esCut(s.t,70),ref:esRef(s.tabs)})):b.items.filter(x=>x.t&&x.lv===1).slice(0,6).map(x=>({t:esCut(x.t,70),ref:esRef(x.tabs)}));rows.push({b,subs,h:Math.max(0.62,subs.length*0.36+0.1)});}
-    let E=null,y=0;const start=()=>{E=[hdrR()];y=1.55;};const end=()=>{E.push(pnum());sl.push({els:E,nt:'Kerangka substansi'});};start();
-    for(const r of rows){if(y+r.h>ES_H-0.5&&E.length>1){end();start();}
-      E.push(R(0,y+0.04,4.1,0.5,ESC_.dk,{rr:0.25}),T(0.15,y+0.04,3.2,0.5,esCut(esTitle(r.b.t),70),{s:10,c:'FFFFFF',va:'mid'}),{k:'ell',x:3.55,y:y+0.08,w:0.42,h:0.42,fill:'FFFFFF',line:ESC_.dk},T(3.55,y+0.08,0.42,0.42,r.b.mk,{s:10,b:true,c:ESC_.dk,al:'center',va:'mid'}));
-      if(r.b.tabs&&r.b.tabs.length&&!r.subs.length)E.push(T(4.15,y+0.1,1.6,0.3,esRef(r.b.tabs),{s:8,b:true,c:ESC_.or}));
-      r.subs.forEach((s,i)=>{const yy=y+0.06+i*0.36;E.push(R(4.25,yy+0.24,0.25,0.01,'888888'),R(4.5,yy+0.06,4.6,0.32,ESC_.tm,{rr:0.16}),T(4.6,yy+0.06,4.4,0.32,s.t,{s:9,c:'FFFFFF',va:'mid'}));if(s.ref)E.push(T(9.15,yy+0.06,1.8,0.32,s.ref,{s:8,b:true,c:ESC_.or,va:'mid'}));});
-      if(r.subs.length>1)E.push(R(4.25,y+0.3,0.01,(r.subs.length-1)*0.36+0.01,'888888'));
-      y+=r.h+0.12;}
+  {const rows=[];for(const b of babs){const subs=b.subs.length?b.subs.map(s=>({t:(s.mk?s.mk+'. ':'')+esCut(esTitle(s.t),70),ref:esRef(s.tabs)})):b.items.filter(x=>x.t&&x.lv===1).slice(0,6).map(x=>({t:esCut(x.t,70),ref:esRef(x.tabs)}));rows.push({b,subs,h:Math.max(0.56,subs.length*0.34+0.08)});}
+    let E=null,y=0;const start=()=>{E=band('Kerangka Substansi Keputusan Gubernur');y=1.25;};const end=()=>push(E,'Kerangka substansi');start();
+    for(const r of rows){if(y+r.h>ES_H-0.55&&E.length>6){end();start();}
+      E.push(R(0.4,y+0.04,4.1,0.48,ESC_.dk,{rr:0.24}),T(0.6,y+0.04,3.3,0.48,esCut(esTitle(r.b.t),70),{s:10,c:'FFFFFF',va:'mid'}),{k:'ell',x:3.98,y:y+0.07,w:0.42,h:0.42,fill:'FFFFFF',line:ESC_.dk},T(3.98,y+0.07,0.42,0.42,r.b.mk,{s:10,b:true,c:ESC_.dk,al:'center',va:'mid'}));
+      if(r.b.tabs&&r.b.tabs.length&&!r.subs.length)E.push(T(4.6,y+0.12,1.6,0.3,esRef(r.b.tabs),{s:8,b:true,c:ESC_.or}));
+      r.subs.forEach((s,i)=>{const yy=y+0.05+i*0.34;E.push(R(4.65,yy+0.22,0.25,0.012,'9AAFAF'),R(4.9,yy+0.06,5.4,0.3,ESC_.tm,{rr:0.15}),T(5.02,yy+0.06,5.2,0.3,s.t,{s:9,c:'FFFFFF',va:'mid'}));if(s.ref)E.push(T(10.4,yy+0.06,1.9,0.3,s.ref,{s:8.5,b:true,c:ESC_.or,va:'mid'}));});
+      if(r.subs.length>1)E.push(R(4.65,y+0.28,0.012,(r.subs.length-1)*0.34+0.01,'9AAFAF'));
+      y+=r.h+0.1;}
     end();}
-  /* 3. postur dan keputusan */
-  {const P=posturRows(),J=jenis(),both=C.both&&J!=='lpj';const pick=['4','4.1','4.2','4.3','5','5.1','5.2','5.3','5.4','sd','6.1','6.2','net','sil'];
+  /* 3. ringkasan hasil evaluasi */
+  {const P=posturRows(),g=k=>(P.find(r=>r.k===k)||{}),val=k=>g(k).v||0;const E=band('Ringkasan Hasil Evaluasi');
+    const kp=[['Pendapatan Daerah','4'],['Belanja Daerah','5'],['Surplus/(Defisit)','sd'],['Pembiayaan Neto','net']];
+    kp.forEach(([n,k],i)=>{const x=0.5+i*3.1,r=g(k);const d=both&&r.m?`Semula ${rpS(r.m)} · ${r.p>=r.m?'naik':'turun'} ${pct(Math.abs(r.p-r.m)/Math.abs(r.m))}`:J==='lpj'?(C.hasR?'Realisasi':'Anggaran; realisasi belum tersedia'):'Rancangan APBD';
+      E.push(R(x,1.2,2.9,1.25,'F4F9F9'),R(x,1.2,2.9,0.06,i===2&&val(k)<0?ESC_.or:ESC_.tm),T(x+0.15,1.32,2.6,0.3,n,{s:10,b:true,c:ESC_.mu}),T(x+0.15,1.62,2.6,0.5,rpS(val(k)),{s:20,b:true,c:ESC_.tl}),T(x+0.15,2.1,2.6,0.3,d,{s:8.5,c:ESC_.mu}));});
+    const B=val('5'),Pn=val('4');const L=[];
+    L.push(`Ketentuan belanja wajib, earmark, dan batas belanja: ${TS.length-TSb.length} dari ${TS.length} terpenuhi${TSb.length?`; belum terpenuhi: ${TSb.slice(0,5).map(t=>`${t.name.replace(/\s*[≥≤].*$/,'')} (${t.ratio!=null?pct(t.ratio):'–'}${t.gap?`, kurang/lebih ${rpS(t.gap)}`:''})`).join('; ')}`:''}.`);
+    if(B)L.push(`Komposisi belanja: belanja operasi ${pct(val('5.1')/B)}, belanja modal ${pct(val('5.2')/B)}, belanja tidak terduga ${pct(val('5.3')/B)}, dan belanja transfer ${pct(val('5.4')/B)} dari total belanja daerah.`);
+    if(Pn)L.push(`Struktur pendapatan: PAD ${pct(val('4.1')/Pn)}, pendapatan transfer ${pct(val('4.2')/Pn)}, dan lain-lain pendapatan yang sah ${pct(val('4.3')/Pn)} dari total pendapatan daerah.`);
+    if(J!=='lpj')L.push(`Defisit ${rpS(-val('sd'))} ditutup pembiayaan neto ${rpS(val('net'))}; sisa lebih pembiayaan tahun berkenaan ${rpS(val('sil'))}.`);
+    if(IT.length){L.push(`Matriks konfirmasi memuat ${IT.length} butir: ${cnt('Wajib disesuaikan')} wajib disesuaikan, ${cnt('Perlu disesuaikan')} perlu disesuaikan, ${cnt('Perlu penjelasan')} perlu penjelasan, dan ${cnt('Konfirmasi pemenuhan')} konfirmasi pemenuhan.`);
+      const wl=IT.filter(x=>x.sifat==='Wajib disesuaikan').map(x=>x.judul.replace(/\s+/g,' '));if(wl.length)L.push(`Butir yang wajib disesuaikan antara lain: ${wl.slice(0,6).map(t=>esCut(esTitle(t),60)).join('; ')}${wl.length>6?`; dan ${wl.length-6} butir lainnya`:''}.`);}
+    E.push(T(0.5,2.7,8.2,0.3,'Pokok hasil evaluasi',{s:12,b:true,c:ESC_.tl}),{k:'tx',x:0.5,y:3.05,w:8.2,h:3.85,t:L.map(x=>({t:x,bul:true})),s:10,c:ESC_.tx,al:'just',sp:5});
+    const wj=cnt('Wajib disesuaikan');const kes=wj?`${di.raperda} beserta rancangan penjabarannya perlu disempurnakan sesuai hasil evaluasi sebelum ditetapkan. Terdapat ${wj} butir yang wajib disesuaikan dan harus ditindaklanjuti Pemda dalam 7 (tujuh) hari sejak Keputusan diterima.`:`${di.raperda} beserta rancangan penjabarannya dapat ditetapkan dengan memperhatikan catatan hasil evaluasi.`;
+    E.push(R(9.0,2.7,3.85,4.2,ESC_.tl),R(9.0,2.7,3.85,0.06,ESC_.ye),T(9.2,2.85,3.45,0.35,'Kesimpulan',{s:12,b:true,c:'FFFFFF'}),T(9.2,3.25,3.45,3.5,kes,{s:10.5,c:'FFFFFF',al:'just'}));
+    push(E,'Ringkasan hasil');}
+  /* 4. gambaran umum postur dan struktur */
+  {const P=posturRows();const pick=['4','4.1','4.2','4.3','5','5.1','5.2','5.3','5.4','sd','6.1','6.2','net','sil'];
     const head=J==='lpj'?['Uraian','Anggaran (Rp)','Realisasi (Rp)','%']:both?['Uraian','Semula (Rp)','Menjadi (Rp)','Bertambah/(Berkurang) (Rp)']:['Uraian','Anggaran (Rp)'];
     const ag=r=>C.hasP?r.p:r.m;
-    const rows=P.filter(r=>pick.includes(r.k)).map(r=>J==='lpj'?[{t:r.n,b:r.b},{t:fmt(ag(r)),al:'right',b:r.b},{t:fmt(r.v),al:'right',b:r.b},{t:ag(r)?pct(r.v/ag(r)):'–',al:'right',b:r.b}]:both?[{t:r.n,b:r.b},{t:fmt(r.m),al:'right',b:r.b},{t:fmt(r.p),al:'right',b:r.b},{t:fmt(r.p-r.m),al:'right',b:r.b}]:[{t:r.n,b:r.b},{t:fmt(r.v),al:'right',b:r.b}]);
-    const E=[R(0,0,ES_W,0.95,ESC_.tl),T(0.5,0.12,12,0.7,`Gambaran Umum ${di.apbdS} ${di.daerah} Tahun Anggaran ${di.ta}`,{s:20,b:true,i:true,c:'FFFFFF',va:'mid'})];
-    const cw=head.length===4?[3.4,1.9,1.9,1.9]:head.length===2?[4.6,2.4]:[3.4,2.5];
-    E.push({k:'tbl',x:0.5,y:1.2,w:cw.reduce((a,b)=>a+b,0),cw,head,rows,s:9});
-    const T2=C.tests.filter(t=>t.th&&['ok','bad'].includes(t.status));const ok=T2.filter(t=>t.status==='ok').length;
-    let kx=0.5+cw.reduce((a,b)=>a+b,0)+0.35;const kw=ES_W-kx-0.4;
-    let KM=null;try{KM=konfModel();}catch(e){}const cnt=k=>KM?KM.items.filter(x=>x.sifat===k).length:0;
-    const box=(y,h,title,body,col)=>{E.push(R(kx,y,kw,h,ESC_.li),R(kx,y,0.08,h,col||ESC_.tl),T(kx+0.2,y+0.08,kw-0.3,0.3,title,{s:10,b:true,c:ESC_.tl}),T(kx+0.2,y+0.4,kw-0.3,h-0.45,body,{s:10,c:ESC_.tx}));};
-    if(kw>2.2){box(1.2,1.25,'Ketentuan belanja wajib dan earmark',`${ok} dari ${T2.length} ketentuan terpenuhi; ${T2.length-ok} belum terpenuhi.`);
-      box(2.6,1.85,'Butir matriks konfirmasi',KM?`${KM.items.length} butir: ${cnt('Wajib disesuaikan')} wajib disesuaikan, ${cnt('Perlu disesuaikan')} perlu disesuaikan, ${cnt('Perlu penjelasan')} perlu penjelasan, ${cnt('Konfirmasi pemenuhan')} konfirmasi pemenuhan.`:'Matriks belum tersusun.',ESC_.or);
-      box(4.6,2.2,'Diktum Keputusan',`Penyempurnaan oleh ${di.kdh} ${di.nama} bersama DPRD paling lambat 7 (tujuh) hari sejak Keputusan diterima. Bila hasil evaluasi tidak ditindaklanjuti dan rancangan tetap ditetapkan, Gubernur tidak memberikan Nomor Register.`,ESC_.dk);}
-    E.push(pnum());sl.push({els:E,nt:'Gambaran umum'});}
-  /* 4. pemenuhan belanja wajib */
-  {const T2=C.tests.filter(t=>t.th&&['ok','bad','warn'].includes(t.status));if(T2.length){const per=12;for(let i=0;i<T2.length;i+=per){const part=T2.slice(i,i+per);
-    const rows=part.map((t,j)=>[{t:String(i+j+1),al:'center'},{t:t.name},{t:fmt(t.val),al:'right'},{t:t.ratio!=null?pct(t.ratio):'–',al:'right'},{t:(t.dir==='max'?'≤ ':'≥ ')+pct(t.th,t.th<.01?2:0),al:'center'},{t:t.status==='ok'?'Memenuhi':t.status==='bad'?'Belum memenuhi':'Perlu perhatian',c:t.status==='ok'?ESC_.ok:t.status==='bad'?ESC_.bad:ESC_.warn,b:true},{t:t.gap?fmt(t.gap):'–',al:'right'}]);
-    const E=[R(0,0,ES_W,0.95,ESC_.tl),T(0.5,0.12,12,0.7,'Pemenuhan Belanja Wajib, Earmark, dan Batas Belanja'+(i?' (lanjutan)':''),{s:20,b:true,i:true,c:'FFFFFF',va:'mid'}),{k:'tbl',x:0.5,y:1.2,w:12.3,cw:[0.5,4.6,2.0,1.0,1.1,1.4,1.7],head:['No','Uraian','Nilai (Rp)','%','Ketentuan','Status','Kekurangan/ kelebihan (Rp)'],rows,s:9},pnum()];sl.push({els:E,nt:'Belanja wajib'});}}}
-  /* 5. isi SK per BAB */
+    const rows=P.filter(r=>pick.includes(r.k)).map(r=>J==='lpj'?[{t:r.n,b:r.b},{t:fmt(ag(r)),al:'right',b:r.b},{t:C.hasR?fmt(r.v):'belum tersedia',al:'right',b:r.b},{t:C.hasR&&ag(r)?pct(r.v/ag(r)):'–',al:'right',b:r.b}]:both?[{t:r.n,b:r.b},{t:fmt(r.m),al:'right',b:r.b},{t:fmt(r.p),al:'right',b:r.b},{t:fmt(r.p-r.m),al:'right',b:r.b}]:[{t:r.n,b:r.b},{t:fmt(r.v),al:'right',b:r.b}]);
+    const E=band(`Postur ${di.apbdS} Tahun Anggaran ${di.ta}`);const cw=head.length===4?[3.3,1.75,1.75,1.75]:[4.4,2.3];const tw=cw.reduce((a,b)=>a+b,0);
+    E.push({k:'tbl',x:0.5,y:1.2,w:tw,cw,head,rows,s:9.5});
+    const cx=0.5+tw+0.4,cwid=ES_W-cx-0.45;
+    const lab=[['5.1.01','Pegawai'],['5.1.02','Barang dan Jasa'],['5.1.03','Bunga'],['5.1.04','Subsidi'],['5.1.05','Hibah'],['5.1.06','Bantuan Sosial'],['5.2','Modal'],['5.3','Tidak Terduga'],['5.4','Transfer']].map(([k,n])=>[n,V(C.aggAll,k)/1e9]).filter(x=>x[1]>0);
+    const lp=[['PAD','4.1'],['Transfer','4.2'],['Lain-lain','4.3']].map(([n,k])=>[n,V(C.aggAll,k)/1e9]).filter(x=>x[1]>0);
+    if(cwid>3){E.push({k:'chart',x:cx,y:1.15,w:cwid,h:2.0,title:'Pendapatan daerah (miliar rupiah)',labels:lp.map(x=>x[0]),vals:lp.map(x=>Math.round(x[1]*100)/100),color:ESC_.tn},{k:'chart',x:cx,y:3.3,w:cwid,h:3.55,title:'Belanja daerah menurut jenis (miliar rupiah)',labels:lab.map(x=>x[0]),vals:lab.map(x=>Math.round(x[1]*100)/100),color:ESC_.tl});}
+    push(E,'Postur APBD');}
+  /* 5. pemenuhan belanja wajib */
+  {const T2=C.tests.filter(t=>t.th&&['ok','bad','warn'].includes(t.status));if(T2.length){const per=13;for(let i=0;i<T2.length;i+=per){const part=T2.slice(i,i+per);
+    const rows=part.map((t,j)=>[{t:String(i+j+1),al:'center'},{t:t.name},{t:fmt(t.val),al:'right'},{t:t.basis!=null?fmt(t.basis):'–',al:'right'},{t:t.ratio!=null?pct(t.ratio):'–',al:'right'},{t:(t.dir==='max'?'≤ ':'≥ ')+pct(t.th,t.th<.01?2:0),al:'center'},{t:t.status==='ok'?'Memenuhi':t.status==='bad'?'Belum memenuhi':'Perlu perhatian',c:t.status==='ok'?ESC_.ok:t.status==='bad'?ESC_.bad:ESC_.warn,b:true},{t:t.gap?fmt(t.gap):'–',al:'right'}]);
+    const E=band('Pemenuhan Belanja Wajib, Earmark, dan Batas Belanja'+(i?' (lanjutan)':''));E.push({k:'tbl',x:0.5,y:1.2,w:12.33,cw:[0.45,3.6,1.85,1.85,0.85,0.95,1.3,1.48],head:['No','Uraian','Nilai (Rp)','Basis (Rp)','%','Ketentuan','Status','Kekurangan/ kelebihan (Rp)'],rows,s:9});
+    E.push(T(0.5,ES_H-0.75,12.3,0.3,'Rasio dihitung menurut ketentuan peraturan perundang-undangan yang berlaku; rincian perhitungan dimuat pada kertas kerja evaluasi.',{s:8,i:true,c:ESC_.mu}));push(E,'Belanja wajib');}}}
+  /* 6. rekap temuan per BAB */
+  if(IT.length){const G=[];for(const x of IT){const k=x.bab?x.bab.mk:'';let o=G.find(g=>g.k===k);if(!o){o={k,t:x.bab?x.bab.t:'',n:0,w:0,p:0,j:0,c:0,v:0};G.push(o);}o.n++;if(x.sifat==='Wajib disesuaikan')o.w++;else if(x.sifat==='Perlu disesuaikan')o.p++;else if(x.sifat==='Perlu penjelasan')o.j++;else o.c++;if(x.nilai&&x.sifat!=='Konfirmasi pemenuhan')o.v+=x.nilai;}
+    const tot=G.reduce((a,g)=>({n:a.n+g.n,w:a.w+g.w,p:a.p+g.p,j:a.j+g.j,c:a.c+g.c}),{n:0,w:0,p:0,j:0,c:0});
+    const rows=G.map(g=>[{t:g.k,al:'center',b:true},{t:esCut(esTitle(g.t),95)},{t:String(g.n),al:'center',b:true},{t:String(g.w||'–'),al:'center',c:g.w?ESC_.bad:null},{t:String(g.p||'–'),al:'center',c:g.p?ESC_.or:null},{t:String(g.j||'–'),al:'center'},{t:String(g.c||'–'),al:'center'}]);
+    rows.push([{t:''},{t:'Jumlah',b:true},{t:String(tot.n),al:'center',b:true},{t:String(tot.w),al:'center',b:true},{t:String(tot.p),al:'center',b:true},{t:String(tot.j),al:'center',b:true},{t:String(tot.c),al:'center',b:true}]);
+    const E=band('Rekapitulasi Butir Matriks Konfirmasi per BAB');E.push({k:'tbl',x:0.5,y:1.2,w:12.33,cw:[0.7,6.03,1.0,1.15,1.15,1.15,1.15],head:['BAB','Uraian','Butir','Wajib disesuaikan','Perlu disesuaikan','Perlu penjelasan','Konfirmasi pemenuhan'],rows,s:9.5});
+    E.push(T(0.5,ES_H-0.75,12.3,0.3,'Sifat butir mengikuti Matriks Konfirmasi: wajib disesuaikan dan perlu disesuaikan memerlukan perubahan rancangan; perlu penjelasan dan konfirmasi pemenuhan memerlukan keterangan Pemda.',{s:8,i:true,c:ESC_.mu}));push(E,'Rekap temuan per BAB');}
+  /* 7. isi SK per BAB */
+  const SW=3.45,CW=4.5,X0=3.8,X1=X0+CW+0.35,YT=0.4,YB=ES_H-0.55;
+  const tabH=tb=>{if(!tb)return 0;const cwd=tb.cw;const lines=(c,i)=>Math.ceil(String(c).length/Math.max(4,(cwd[i]-0.1)*17));let h=0;if(tb.head){let mx=1;tb.head.forEach((c,i)=>{mx=Math.max(mx,lines(c,i));});h+=mx*0.13+0.07;}for(const r of tb.rows){let mx=1;r.forEach((c,i)=>{mx=Math.max(mx,lines(c,i));});h+=mx*0.13+0.07;}return h*1.12+(tb.more?0.2:0)+0.1;};
+  const mkTab=o=>{if(!o||!o.rows||!o.rows.rows.length)return null;const t=o.rows;const n=(t.head||t.rows[0]).length;if(!n)return null;const tr=s=>esCut(String(s).replace(/^(\(?-?[\d.]+),00(\)?)$/,'$1$2'),48);const rows=t.rows.map(r=>r.map(tr)),head=t.head?t.head.map(x=>esCut(x,40)):null;
+    const isN=i=>rows.every(r=>/^[(−-]?[\d.,]*\)?%?$|^[–-]?$/.test(String(r[i]||'').trim()));const len=[...Array(n).keys()].map(i=>isN(i)?Math.max(3,...rows.map(r=>String(r[i]||'').length))+1:Math.min(34,Math.max(5,...rows.map(r=>String(r[i]||'').length),head?String(head[i]||'').length*0.5:0)));const sm=len.reduce((a,b)=>a+b,0);const cw=len.map((l,i)=>Math.max(isN(i)?l*0.058+0.1:0.5,(CW-0.2)*l/sm));const k=(CW-0.2)/cw.reduce((a,b)=>a+b,0);return {n:o.n,head,rows,more:t.more,cw:cw.map(x=>x*k)};};
   for(const b of babs){const groups=b.subs.length?b.subs.map((s,i)=>({s,i})):[{s:{mk:'',t:'',items:b.items,tabs:b.tabs},i:-1}];
     if(b.subs.length&&b.items.length)groups.unshift({s:{mk:'',t:'',items:b.items,tabs:[]},i:-1});
     const isRek=/^REKOMENDASI/i.test(b.t);
-    for(const g of groups){const blocks=[];if(isRek){for(const x of g.s.items)for(const t of x.txt){const c=esClean(t);if(c&&!ES_NOTE.test(c))blocks.push({ti:'Rekomendasi',grp:'',body:esCut(c,700),ref:'',sf:''});}}else for(const x of g.s.items){const body=esPick(x.txt.join(' '));const ti=x.t||(g.s.t?g.s.t:esTitle(b.t));if(!body&&!x.tabs.length)continue;
-        const sf=SF[norm(x.t)]||'';blocks.push({ti:esCut(ti,110),grp:x.grp&&x.grp!==x.t?esCut(x.grp,60):'',body,ref:esRef(x.tabs),sf});}
-      if(!blocks.length&&g.s.t){blocks.push({ti:esCut(g.s.t,110),grp:'',body:'Rincian dimuat dalam Lampiran Keputusan.',ref:esRef(g.s.tabs),sf:''});}
+    for(const g of groups){const blocks=[];if(isRek){for(const x of g.s.items)for(const t of x.txt){const c=esClean(t);if(c&&!ES_NOTE.test(c))blocks.push({ti:'Rekomendasi',grp:'',body:esCut(c,900),ref:'',sf:'',tb:null});}}else for(const x of g.s.items){const body=esPick(x.txt.join(' '));const ti=x.t||(g.s.t?esTitle(g.s.t):esTitle(b.t));if(!body&&!x.tabs.length)continue;
+        const sf=SF[norm(x.t)]||'';blocks.push({ti:esCut(ti,110),grp:x.grp&&x.grp!==x.t?esCut(x.grp,70):'',body,ref:esRef(x.tabs),sf,tb:mkTab(x.tabs.find(t=>t.rows&&t.rows.rows.length))});}
+      if(!blocks.length&&g.s.t){blocks.push({ti:esCut(esTitle(g.s.t),110),grp:'',body:'Rincian dimuat dalam Lampiran Keputusan.',ref:esRef(g.s.tabs),sf:'',tb:mkTab(g.s.tabs.find(t=>t.rows&&t.rows.rows.length))});}
       if(!blocks.length)continue;
-      /* tata letak dua kolom */
-      const CW=4.45,X0=3.75,X1=X0+CW+0.4,YT=0.35,YB=ES_H-0.6;const hOf=k=>{const tl=Math.ceil(k.ti.length/38),bl=Math.ceil(k.body.length/66);return Math.max(0.62,tl*0.24+0.16)+(k.grp?0.22:0)+(k.sf?0.3:0)+bl*0.178+(k.ref?0.24:0)+0.2;};
+      const hOf=k=>{const tl=Math.ceil(k.ti.length/40),th=Math.max(0.6,tl*0.22+0.18);let bl=Math.ceil(k.body.length/74);let h=th+(k.grp?0.22:0)+(k.sf?0.3:0)+bl*0.165+0.1+(k.ref?0.24:0)+0.22;let t=tabH(k.tb);if(h+t>YB-YT-0.05){k.tb=null;t=0;}if(h>YB-YT-0.05){k.body=esCut(k.body,Math.floor((YB-YT-0.9-th)/0.165)*74-10);bl=Math.ceil(k.body.length/74);h=th+(k.grp?0.22:0)+(k.sf?0.3:0)+bl*0.165+0.1+(k.ref?0.24:0)+0.22;}return h+t;};
       let E=null,col=0,y=YT,num=0;
-      const side=()=>{const L=[R(0,0,3.45,ES_H,ESC_.tl),R(0,ES_H*0.55,3.45,ES_H*0.45,ESC_.tn),T(0.3,0.35,2.9,0.3,b.mk?'BAB '+b.mk:'',{s:12,c:'FFFFFF'}),T(0.3,0.65,2.95,1.5,esCut(esTitle(b.t),95),{s:15,b:true,i:true,c:'FFFFFF'})];
+      const side=()=>{const L=[R(0,0,SW,ES_H,ESC_.tl),R(0,ES_H-1.4,SW,1.4,ESC_.tn),R(SW-0.06,0,0.06,ES_H,ESC_.ye),T(0.3,0.35,2.9,0.3,b.mk?'BAB '+b.mk:'',{s:12,b:true,c:ESC_.ye}),T(0.3,0.68,2.9,1.45,esCut(esTitle(b.t),95),{s:15,b:true,i:true,c:'FFFFFF'})];
         if(b.tabs.length)L.push(T(0.3,2.12,2.9,0.25,esRef(b.tabs),{s:9,i:true,c:'D6EEEE'}));
-        let yy=2.5;const S2=b.subs.slice(0,11);const st=S2.length>7?0.4:0.5;S2.forEach((s,i)=>{const cur=i===g.i;L.push({k:'ell',x:0.3,y:yy,w:0.3,h:0.3,fill:cur?ESC_.ye:'FFFFFF'},T(0.3,yy,0.3,0.3,s.mk||String(i+1),{s:9,b:true,c:ESC_.tl,al:'center',va:'mid'}),T(0.7,yy-0.04,2.65,st,esCut(s.t,S2.length>7?60:75),{s:S2.length>7?8.5:9.5,b:cur,c:cur?ESC_.ye:'FFFFFF'}));yy+=st+0.05;});
-        return L;};
-      const start=()=>{E=side();col=0;y=YT;};const end=()=>{E.push(pnum());sl.push({els:E,nt:`BAB ${b.mk}${g.s.t?' – '+g.s.t:''}`});};start();
-      for(const k of blocks){const h=hOf(k);if(y+h>YB){if(col===0){col=1;y=YT;}else{end();start();}}
+        let yy=2.5;const S2=b.subs.slice(0,11);const st=S2.length>7?0.4:0.5;S2.forEach((s,i)=>{const cur=i===g.i;L.push({k:'ell',x:0.3,y:yy,w:0.3,h:0.3,fill:cur?ESC_.ye:'FFFFFF'},T(0.3,yy,0.3,0.3,s.mk||String(i+1),{s:9,b:true,c:ESC_.tl,al:'center',va:'mid'}),T(0.7,yy-0.04,2.5,st,esCut(esTitle(s.t),S2.length>7?60:75),{s:S2.length>7?8.5:9.5,b:cur,c:cur?ESC_.ye:'FFFFFF'}));yy+=st+0.05;});
+        L.push(T(0.3,ES_H-1.15,2.9,0.9,[{t:String(di.daerah),b:true},{t:di.apbdS+' TA '+di.ta}],{s:9,c:'FFFFFF'}));return L;};
+      const start=()=>{E=side();col=0;y=YT;};const end=()=>{E.push(...foot(X0));sl.push({els:E,nt:`BAB ${b.mk}${g.s.t?' – '+g.s.t:''}`});};start();
+      for(const k of blocks){const h=hOf(k);if(y+h>YB){if(col===0&&y>YT){col=1;y=YT;}else{end();start();}}
         const x=col?X1:X0;num++;let yy=y;
-        if(k.grp){E.push(T(x,yy,CW,0.22,k.grp,{s:8.5,i:true,c:ESC_.mu}));yy+=0.22;}
-        const tl=Math.ceil(k.ti.length/38),th=Math.max(0.62,tl*0.24+0.16);
-        E.push(T(x-0.05,yy-0.05,0.85,0.7,String(num).padStart(2,'0'),{s:30,b:true,c:ESC_.tm}),R(x+0.05,yy+th-0.08,0.7,0.04,ESC_.tm),T(x+0.85,yy,CW-0.85,th,k.ti.toUpperCase(),{s:11,b:true,c:ESC_.tm,va:'mid'}));yy+=th;
-        if(k.sf){E.push(R(x,yy+0.03,Math.min(CW,0.2+k.sf.length*0.075),0.24,ES_SIF[k.sf]||ESC_.tl,{rr:0.12}),T(x+0.08,yy+0.03,CW,0.24,'Matriks: '+k.sf,{s:8,b:true,c:'FFFFFF',va:'mid'}));E[E.length-2].w=Math.min(CW,0.35+(('Matriks: '+k.sf).length)*0.068);yy+=0.3;}
-        const bl=Math.ceil(k.body.length/66);if(k.body){E.push(T(x,yy,CW,bl*0.178+0.08,k.body,{s:10,c:ESC_.tx,al:'just'}));yy+=bl*0.178+0.08;}
-        if(k.ref)E.push(T(x,yy,CW,0.24,'Rincian: '+k.ref,{s:8.5,i:true,c:ESC_.or}));
+        E.push(R(x-0.08,yy-0.05,CW+0.16,h-0.12,'F5FAFA'),R(x-0.08,yy-0.05,0.05,h-0.12,k.sf?ES_SIF[k.sf]||ESC_.tm:ESC_.tm));
+        if(k.grp){E.push(T(x+0.05,yy,CW-0.1,0.22,k.grp,{s:8.5,i:true,c:ESC_.mu}));yy+=0.22;}
+        const tl=Math.ceil(k.ti.length/40),th=Math.max(0.6,tl*0.22+0.18);
+        E.push(T(x+0.02,yy-0.04,0.85,0.62,String(num).padStart(2,'0'),{s:28,b:true,c:ESC_.tm}),R(x+0.08,yy+th-0.1,0.62,0.04,ESC_.ye),T(x+0.88,yy,CW-0.95,th-0.05,k.ti.toUpperCase(),{s:10.5,b:true,c:ESC_.tl,va:'mid'}));yy+=th;
+        if(k.sf){const lb='Matriks: '+k.sf;E.push(R(x+0.05,yy+0.02,Math.min(CW,0.3+lb.length*0.066),0.24,ES_SIF[k.sf]||ESC_.tl,{rr:0.12}),T(x+0.13,yy+0.02,CW,0.24,lb,{s:8,b:true,c:'FFFFFF',va:'mid'}));yy+=0.3;}
+        const bl=Math.ceil(k.body.length/74);if(k.body){E.push(T(x+0.05,yy,CW-0.1,bl*0.165+0.08,k.body,{s:9.5,c:ESC_.tx,al:'just'}));yy+=bl*0.165+0.1;}
+        if(k.tb){E.push({k:'tbl',x:x+0.05,y:yy,w:CW-0.2,cw:k.tb.cw,head:k.tb.head,rows:k.tb.rows.map(r=>r.map(c=>({t:c,al:/^[(−-]?[\d.,]+\)?%?$|^–$/.test(String(c).trim())?'right':null,b:/\b(jumlah|total)\b/i.test(r.join(' '))}))),s:7.5,hs:7.5});yy+=tabH(k.tb)-(k.tb.more?0.2:0)-0.04;if(k.tb.more){E.push(T(x+0.05,yy,CW-0.1,0.2,`… dan ${k.tb.more} baris lainnya pada Tabel ${k.tb.n}`,{s:7.5,i:true,c:ESC_.mu}));yy+=0.2;}}
+        if(k.ref)E.push(T(x+0.05,yy,CW-0.1,0.22,'Rincian: '+k.ref+' Lampiran Keputusan',{s:8,i:true,c:ESC_.or}));
         y+=h;}
       end();}}
-  /* 6. butir strategis untuk dikonfirmasi */
-  {let KM=null;try{KM=konfModel();}catch(e){}const L=KM?KM.items.filter(x=>x.sifat==='Wajib disesuaikan'||x.sifat==='Perlu disesuaikan'):[];if(L.length){const per=10;for(let i=0;i<L.length;i+=per){const part=L.slice(i,i+per);
-    const rows=part.map(x=>[{t:String(x.no),al:'center'},{t:esCut(x.judul,90),b:true},{t:x.sifat,c:ES_SIF[x.sifat]||ESC_.tx,b:true},{t:x.nilai?fmt(x.nilai):'–',al:'right'},{t:esCut(esClean((x.rk&&x.rk[0])||x.rkDef||''),230)}]);
-    sl.push({els:[R(0,0,ES_W,0.95,ESC_.tl),T(0.5,0.12,12,0.7,'Pokok Temuan yang Harus Ditindaklanjuti Pemda'+(i?' (lanjutan)':''),{s:20,b:true,i:true,c:'FFFFFF',va:'mid'}),{k:'tbl',x:0.4,y:1.15,w:12.5,cw:[0.5,3.6,1.4,1.7,5.3],head:['No','Temuan','Sifat','Nilai (Rp)','Rekomendasi'],rows,s:8.5},pnum()],nt:'Pokok temuan'});}}}
-  /* 7. tindak lanjut */
-  {const E=[R(0,0,ES_W,0.95,ESC_.tl),T(0.5,0.12,12,0.7,'Tindak Lanjut',{s:20,b:true,i:true,c:'FFFFFF',va:'mid'})];
-    const st=[['01','Penetapan Keputusan Gubernur',`Keputusan hasil evaluasi ditetapkan dan disampaikan kepada ${di.kdh} ${di.nama} dan DPRD.`],['02','Penyempurnaan oleh Pemda',`${di.kdh} bersama DPRD menyempurnakan rancangan paling lambat 7 (tujuh) hari sejak Keputusan diterima, ditetapkan dengan keputusan pimpinan DPRD.`],['03','Matriks konfirmasi tindak lanjut','Pemda menyampaikan matriks tindak lanjut beserta dokumen pendukung kepada Gubernur melalui BKAD Provinsi NTB.'],['04','Nomor Register',`BKAD menilai tindak lanjut dan menyampaikan rekomendasi penerbitan nomor register kepada Biro Hukum. Bila hasil evaluasi tidak ditindaklanjuti, nomor register tidak diberikan.`]];
-    st.forEach((s,i)=>{const x=0.5+i*3.15;E.push(T(x,1.5,1.2,0.8,s[0],{s:36,b:true,c:ESC_.tm}),R(x,2.35,2.9,0.05,ESC_.tm),T(x,2.5,2.9,0.6,s[1].toUpperCase(),{s:12,b:true,c:ESC_.tm}),T(x,3.15,2.9,2.6,s[2],{s:11,c:ESC_.tx,al:'just'}));});
-    E.push(T(0.5,6.2,12.3,0.5,'Dasar: Pasal 112 dan Pasal 181 Peraturan Pemerintah Nomor 12 Tahun 2019 tentang Pengelolaan Keuangan Daerah.',{s:9,i:true,c:ESC_.mu}),pnum());sl.push({els:E,nt:'Tindak lanjut'});}
-  /* 8. penutup */
-  sl.push({els:[R(0,ES_H-2.6,ES_W,2.6,ESC_.tl),{k:'rect',x:9.5,y:3.2,w:3.0,h:3.0,fill:ESC_.tn,rot:45},T(0.8,2.2,8,1.2,'Terima kasih',{s:54,b:true,i:true,c:ESC_.tm}),T(0.8,ES_H-1.8,9,0.9,[{t:'Badan Keuangan dan Aset Daerah',b:true},{t:'Provinsi Nusa Tenggara Barat'}],{s:14,c:'FFFFFF'})],nt:'Penutup'});
+  /* 8. pokok temuan */
+  {const L=IT.filter(x=>x.sifat!=='Konfirmasi pemenuhan');if(L.length){const per=6;for(let i=0;i<L.length;i+=per){const part=L.slice(i,i+per);
+    const rows=part.map(x=>[{t:String(x.no),al:'center'},{t:esCut(x.judul,80),b:true},{t:esCut(esClean((x.ur||[]).find(u=>/Rp|%|belum|tidak|selisih|terdapat/i.test(u))||(x.ur||[])[0]||''),260)},{t:x.nilai?fmt(x.nilai):'–',al:'right'},{t:x.sifat,c:ES_SIF[x.sifat]||ESC_.tx,b:true},{t:esCut(esClean((x.rk&&x.rk[0])||x.rkDef||''),260)}]);
+    const E=band('Pokok Temuan yang Harus Ditindaklanjuti Pemda'+(i?' (lanjutan)':''));E.push({k:'tbl',x:0.4,y:1.15,w:12.53,cw:[0.45,2.5,3.9,1.45,1.15,3.08],head:['No','Temuan','Uraian','Nilai (Rp)','Sifat','Rekomendasi'],rows,s:8.5});push(E,'Pokok temuan',0.4);}}}
+  /* 9. tindak lanjut */
+  {const E=band('Tindak Lanjut Hasil Evaluasi');const Jd=jadwal();
+    const st=[['01','Penetapan Keputusan Gubernur',`Keputusan hasil evaluasi ditetapkan paling lambat ${tglID(Jd.be)} (15 hari sejak rancangan diterima) dan disampaikan kepada ${di.kdh} ${di.nama} dan DPRD.`],['02','Penyempurnaan oleh Pemda',`${di.kdh} bersama DPRD menyempurnakan rancangan paling lambat 7 (tujuh) hari sejak Keputusan diterima, ditetapkan dengan keputusan pimpinan DPRD.`],['03','Matriks konfirmasi tindak lanjut',`Pemda menyampaikan matriks tindak lanjut ${IT.length?`atas ${IT.length} butir `:''}beserta dokumen pendukung kepada Gubernur melalui BKAD Provinsi NTB.`],['04','Nomor register',`BKAD menilai tindak lanjut dan menyampaikan rekomendasi penerbitan nomor register kepada Biro Hukum. Bila hasil evaluasi tidak ditindaklanjuti, nomor register tidak diberikan.`]];
+    st.forEach((s,i)=>{const x=0.5+i*3.12;E.push(R(x,1.35,2.95,4.4,'F4F9F9'),R(x,1.35,2.95,0.06,i===3?ESC_.or:ESC_.tm),T(x+0.15,1.5,1.2,0.75,s[0],{s:34,b:true,c:ESC_.tm}),R(x+0.15,2.3,0.7,0.05,ESC_.ye),T(x+0.15,2.45,2.65,0.65,s[1].toUpperCase(),{s:12,b:true,c:ESC_.tl}),T(x+0.15,3.15,2.65,2.5,s[2],{s:11,c:ESC_.tx,al:'just'}));if(i<3)E.push(T(x+2.93,3.2,0.22,0.4,'›',{s:22,b:true,c:ESC_.tn,al:'center'}));});
+    E.push(T(0.5,6.05,12.3,0.4,'Dasar: Pasal 112 dan Pasal 181 Peraturan Pemerintah Nomor 12 Tahun 2019 tentang Pengelolaan Keuangan Daerah.',{s:9,i:true,c:ESC_.mu}));push(E,'Tindak lanjut');}
+  /* 10. penutup */
+  sl.push({els:[R(0,ES_H-2.6,ES_W,2.6,ESC_.tl),R(0,ES_H-2.66,ES_W,0.06,ESC_.ye),{k:'rect',x:9.6,y:3.0,w:3.0,h:3.0,fill:ESC_.tn,rot:45},{k:'rect',x:11.6,y:1.2,w:1.4,h:1.4,fill:'5FB3B3',rot:45},T(0.8,2.2,8,1.2,'Terima kasih',{s:54,b:true,i:true,c:ESC_.tm}),T(0.8,ES_H-1.8,9,0.9,[{t:'Badan Keuangan dan Aset Daerah',b:true},{t:'Provinsi Nusa Tenggara Barat'}],{s:14,c:'FFFFFF'})],nt:'Penutup'});
   return {di,sl};}
 function esRef(T){if(!T||!T.length)return '';const n=[...new Set(T.map(t=>t.n))].sort((a,b)=>a-b);return n.length===1?`Tabel ${n[0]}`:`Tabel ${n[0]}–${n[n.length-1]}`;}
 /* --- tampilan HTML --- */
 function esHtml(sl){const P=(v,t)=>(v/t*100).toFixed(3)+'%',F=s=>(s/960*100).toFixed(3)+'cqw';
-  const runs=t=>Array.isArray(t)?t.map(r=>`<div style="${r.b?'font-weight:700;':''}${r.i?'font-style:italic;':''}">${esc(r.t)}</div>`).join(''):esc(t);
+  const runs=(t,sp)=>Array.isArray(t)?t.map(r=>`<div style="${r.b?'font-weight:700;':''}${r.i?'font-style:italic;':''}${r.bul?`padding-left:1.1em;text-indent:-1.1em;margin-bottom:${F(sp||0)};`:''}">${r.bul?'•&nbsp;&nbsp;':''}${esc(r.t)}</div>`).join(''):esc(t);
   return sl.map((s,i)=>`<div class="es-sl" aria-label="Slide ${i+1}">${s.els.map(e=>{const pos=`left:${P(e.x,ES_W)};top:${P(e.y,ES_H)};width:${P(e.w,ES_W)};${e.h!=null?`height:${P(e.h,ES_H)};`:''}`;
     if(e.k==='rect')return `<div style="position:absolute;${pos}background:#${e.fill};${e.rr?`border-radius:${F(e.rr*72)};`:''}${e.rot?`transform:rotate(${e.rot}deg);`:''}"></div>`;
     if(e.k==='ell')return `<div style="position:absolute;${pos}background:#${e.fill};border-radius:50%;${e.line?`box-shadow:inset 0 0 0 1px #${e.line};`:''}"></div>`;
     if(e.k==='img')return `<img alt="" src="${esc(e.data)}" style="position:absolute;${pos}object-fit:contain">`;
-    if(e.k==='tbl')return `<table class="es-t" style="position:absolute;left:${P(e.x,ES_W)};top:${P(e.y,ES_H)};width:${P(e.w,ES_W)};font-size:${F(e.s)}"><colgroup>${e.cw.map(c=>`<col style="width:${(c/e.w*100).toFixed(2)}%">`).join('')}</colgroup><thead><tr>${e.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${e.rows.map(r=>`<tr>${r.map(c=>`<td style="${c.al?`text-align:${c.al};`:''}${c.b?'font-weight:700;':''}${c.c?`color:#${c.c};`:''}">${esc(c.t)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-    return `<div style="position:absolute;${pos}font-size:${F(e.s||11)};color:#${e.c||ESC_.tx};${e.b?'font-weight:700;':''}${e.i?'font-style:italic;':''}text-align:${e.al==='just'?'justify':e.al||'left'};display:flex;flex-direction:column;justify-content:${e.va==='mid'?'center':'flex-start'};line-height:1.2;overflow:hidden">${Array.isArray(e.t)?runs(e.t):`<div>${esc(e.t)}</div>`}</div>`;}).join('')}<div class="es-no">${i+1} · ${esc(s.nt||'')}</div></div>`).join('');}
+    if(e.k==='chart'){const mx=Math.max(1,...e.vals);return `<div style="position:absolute;${pos}font-size:${F(8.5)};display:flex;flex-direction:column;gap:2%"><div style="font-weight:700;color:#${ESC_.tl};font-size:${F(10)}">${esc(e.title)}</div>${e.labels.map((l,i)=>`<div style="display:flex;align-items:center;gap:2%;flex:1"><span style="width:26%;text-align:right;color:#${ESC_.mu}">${esc(l)}</span><span style="flex:1;display:flex;align-items:center;gap:2%"><span style="display:block;height:70%;min-height:4px;width:${(e.vals[i]/mx*78).toFixed(1)}%;background:#${e.color}"></span><span>${e.vals[i].toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></span></div>`).join('')}</div>`;}
+    if(e.k==='tbl')return `<table class="es-t" style="position:absolute;left:${P(e.x,ES_W)};top:${P(e.y,ES_H)};width:${P(e.w,ES_W)};font-size:${F(e.s)}"><colgroup>${e.cw.map(c=>`<col style="width:${(c/e.w*100).toFixed(2)}%">`).join('')}</colgroup>${e.head?`<thead><tr>${e.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead>`:''}<tbody>${e.rows.map(r=>`<tr>${r.map(c=>`<td style="${c.al?`text-align:${c.al};`:''}${c.b?'font-weight:700;':''}${c.c?`color:#${c.c};`:''}">${esc(c.t)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    return `<div style="position:absolute;${pos}font-size:${F(e.s||11)};color:#${e.c||ESC_.tx};${e.b?'font-weight:700;':''}${e.i?'font-style:italic;':''}text-align:${e.al==='just'?'justify':e.al||'left'};display:flex;flex-direction:column;justify-content:${e.va==='mid'?'center':'flex-start'};line-height:1.2;overflow:hidden">${Array.isArray(e.t)?runs(e.t,e.sp):`<div>${esc(e.t)}</div>`}</div>`;}).join('')}<div class="es-no">${i+1} · ${esc(s.nt||'')}</div></div>`).join('');}
 function docES(){let M;try{M=esSlides();}catch(e){return `<section class="panel"><p class="bad">Executive Summary belum dapat disusun: ${esc(e.message)}</p></section>`;}
-  return `<section class="panel"><h3 style="margin:0 0 6px">Executive Summary hasil evaluasi</h3><p class="small" style="margin:0 0 6px">Bahan paparan kepada Gubernur dan Kementerian Dalam Negeri, ${M.sl.length} slide berukuran 16:9 mengikuti susunan contoh Executive Summary Ranperda: sampul, kerangka substansi, gambaran umum, pemenuhan belanja wajib, isi setiap BAB Keputusan Gubernur, pokok temuan yang harus ditindaklanjuti, tindak lanjut, dan penutup. Isi diambil dari draf Keputusan Gubernur dan Matriks Konfirmasi yang sedang aktif, sehingga angka sama dengan SK. Logo kiri yang dipilih di tab Unggah Data ikut dipasang pada sampul.</p></section>
+  return `<section class="panel"><h3 style="margin:0 0 6px">Executive Summary hasil evaluasi</h3><p class="small" style="margin:0 0 6px">Bahan laporan kepada Gubernur dan Kementerian Dalam Negeri, ${M.sl.length} slide berukuran 16:9 mengikuti susunan contoh Executive Summary Ranperda: sampul, kerangka substansi, ringkasan hasil evaluasi, postur dan struktur APBD, pemenuhan belanja wajib, rekapitulasi butir matriks per BAB, isi setiap BAB Keputusan Gubernur beserta tabel ringkasnya, pokok temuan yang harus ditindaklanjuti, tindak lanjut, dan penutup. Isi diambil dari draf Keputusan Gubernur dan Matriks Konfirmasi yang sedang aktif, sehingga angka sama dengan SK. Logo kiri yang dipilih di tab Unggah Data ikut dipasang pada sampul.</p></section>
   <section class="panel"><div id="esOut" class="es-deck">${esHtml(M.sl)}</div></section>`;}
 async function esPPT(){toast('Menyusun PowerPoint…');try{await needLib('pptx');const M=esSlides();const px=new PptxGenJS();px.layout='LAYOUT_WIDE';px.author='Evaluator APBD Kabupaten/Kota';px.title=`Executive Summary Hasil Evaluasi ${M.di.apbdS} ${M.di.daerah} TA ${M.di.ta}`;
   const FN='Arial';
@@ -4598,16 +4640,19 @@ async function esPPT(){toast('Menyusun PowerPoint…');try{await needLib('pptx')
       if(e.k==='rect'){p.addShape(e.rr?px.ShapeType.roundRect:px.ShapeType.rect,{x:e.x,y:e.y,w:e.w,h:e.h,fill:{color:e.fill},line:{color:e.fill,width:0},rotate:e.rot||0,...(e.rr?{rectRadius:Math.min(0.5,e.rr/Math.min(e.w,e.h))}:{})});continue;}
       if(e.k==='ell'){p.addShape(px.ShapeType.ellipse,{x:e.x,y:e.y,w:e.w,h:e.h,fill:{color:e.fill},line:{color:e.line||e.fill,width:e.line?0.75:0}});continue;}
       if(e.k==='img'){try{p.addImage({data:String(e.data).replace(/^data:/,''),x:e.x,y:e.y,w:e.w,h:e.h,sizing:{type:'contain',w:e.w,h:e.h}});}catch(er){}continue;}
-      if(e.k==='tbl'){const hd=e.head.map(h=>({text:h,options:{bold:true,color:'FFFFFF',fill:{color:ESC_.tl},align:'center',valign:'middle'}}));
-        const rows=[hd,...e.rows.map((r,i)=>r.map(c=>({text:String(c.t??''),options:{bold:!!c.b,color:c.c||ESC_.tx,align:c.al||'left',valign:'top',fill:{color:i%2?'F4F9F9':'FFFFFF'}}})))];
+      if(e.k==='chart'){try{p.addChart(px.ChartType.bar,[{name:e.title,labels:e.labels,values:e.vals}],{x:e.x,y:e.y,w:e.w,h:e.h,barDir:'bar',chartColors:[e.color],showValue:true,dataLabelFormatCode:'#,##0.00',dataLabelFontSize:8,dataLabelColor:'333333',catAxisLabelFontSize:9,catAxisLabelFontFace:FN,catAxisOrientation:'maxMin',valAxisHidden:true,valGridLine:{style:'none'},showTitle:true,title:e.title,titleFontSize:10,titleColor:ESC_.tl,titleFontFace:FN,showLegend:false,barGapWidthPct:60});}catch(er){}continue;}
+      if(e.k==='tbl'){const hd=(e.head||[]).map(h=>({text:h,options:{bold:true,color:'FFFFFF',fill:{color:ESC_.tl},align:'center',valign:'middle'}}));
+        const rows=[...(e.head?[hd]:[]),...e.rows.map((r,i)=>r.map(c=>({text:String(c.t??''),options:{bold:!!c.b,color:c.c||ESC_.tx,align:c.al||'left',valign:'top',fill:{color:i%2?'F4F9F9':'FFFFFF'}}})))];
         p.addTable(rows,{x:e.x,y:e.y,w:e.w,colW:e.cw,fontFace:FN,fontSize:e.s,border:{type:'solid',pt:0.5,color:'B7CFCF'},margin:0.04,autoPage:false});continue;}
       const al=e.al==='just'?'justify':e.al||'left';const o={x:e.x,y:e.y,w:e.w,h:e.h,fontFace:FN,fontSize:e.s||11,color:e.c||ESC_.tx,bold:!!e.b,italic:!!e.i,align:al,valign:e.va==='mid'?'middle':'top',margin:0,lineSpacingMultiple:1.0,fit:'shrink'};
-      if(Array.isArray(e.t))p.addText(e.t.map((r,i)=>({text:r.t,options:{bold:r.b!=null?r.b:!!e.b,italic:!!(r.i||e.i),breakLine:i<e.t.length-1}})),o);else p.addText(String(e.t),o);}
+      if(Array.isArray(e.t))p.addText(e.t.map((r,i)=>({text:r.t,options:{bold:r.b!=null?r.b:!!e.b,italic:!!(r.i||e.i),breakLine:i<e.t.length-1,...(r.bul?{bullet:{indent:12},paraSpaceAfter:e.sp||0}:{})}})),o);else p.addText(String(e.t),o);}
     p.addNotes(s.nt||'');}
   const nm=`Executive Summary Evaluasi ${M.di.apbdS} ${M.di.daerah} TA ${M.di.ta}.pptx`.replace(/[\\/:*?"<>|]/g,'-');await px.writeFile({fileName:nm});toast('PowerPoint diunduh.');}catch(e){toast('PowerPoint gagal disusun: '+e.message);}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act=dlppt]');if(b){e.preventDefault();esPPT();}});
 {const st=document.createElement('style');st.textContent=`.es-deck{display:grid;gap:14px}.es-sl{position:relative;width:100%;aspect-ratio:16/9;container-type:inline-size;background:#fff;color:#1f2933;border:1px solid #cfdede;box-shadow:0 1px 4px rgba(0,0,0,.12);overflow:hidden;font-family:Arial,Helvetica,sans-serif}.es-sl .es-no{position:absolute;left:6px;bottom:4px;font-size:10px;color:#9aa;background:rgba(255,255,255,.8);padding:0 4px}.es-t{border-collapse:collapse}.es-t th{background:#0F5F68;color:#fff;padding:.25em .35em;border:1px solid #B7CFCF;font-weight:700}.es-t td{padding:.2em .35em;border:1px solid #B7CFCF;vertical-align:top}.es-t tbody tr:nth-child(even) td{background:#F4F9F9}`;document.head.appendChild(st);}
 
+/* v60: pesan galat seragam untuk kesalahan yang tidak tertangani pada tombol dan proses latar */
+{let _gl=0;const gErr=m=>{const n=Date.now();if(n-_gl<4000)return;_gl=n;try{toast('Terjadi kesalahan: '+String(m||'tidak diketahui').slice(0,160)+'. Data tetap aman; ulangi langkah terakhir.');}catch(e){}};window.addEventListener('error',e=>{if(e&&e.message&&!/ResizeObserver|Script error/i.test(e.message))gErr(e.message);});window.addEventListener('unhandledrejection',e=>{const r=e&&e.reason;gErr(r&&r.message||r);});}
 rebuild();render();
 </script><!--/v39-->
 
