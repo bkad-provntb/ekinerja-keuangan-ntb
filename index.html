@@ -5056,6 +5056,20 @@ const _kel66=kelengkapan;kelengkapan=function(){const L=_kel66.apply(this,argume
 function jadCek(){const di=dsInfo(),out=[];for(const f of S.files){if(!f.enabled||!f.jad)continue;const ta=String(f.jad.tahun||di.ta||'');for(const r of f.jad.rows){const y=(r.nm.match(/T\.?\s*A\.?\s*(20\d\d)/i)||[])[1];if(y&&ta&&y!==ta)out.push({r,msg:`Nama jadwal "${r.nm}" memuat T.A ${y}, sedangkan tahun anggaran ${ta}`});const a=new Date(r.m0),b=new Date(r.e0);if(r.m0&&r.e0&&!isNaN(a)&&!isNaN(b)&&b<a){const fm=x=>{const m=String(x).match(/(\d{1,2} \w{3} \d{4}) (\d{2}):(\d{2})/);return m?`${m[1]} pukul ${m[2]}.${m[3]}`:x;};out.push({r,msg:`Jadwal "${r.nm}" selesai ${fm(r.e0)} sebelum dimulai ${fm(r.m0)}`});}}}return out;}
 const _wi66b=workItems;workItems=function(){if(C&&C._wk)return C._wk;const W=_wi66b.apply(this,arguments);try{for(const x of jadCek())W.push({id:'JS-'+h6(x.msg),kat:'Indikasi temuan',masalah:x.msg,nilai:null,tabel:'Tabel tahapan; Rekap Jadwal SIPD',kes:'Lengkap',hasil:'Perlu dicek',next:'Cocokkan dengan dokumen tahapan; minta penjelasan bila perlu',go:{tab:'mandatory',anchor:'v39-tah'},sev:'rendah'});}catch(e){}return W;};
 
+/* 23. v67: peringatan penandaan tematik belum dilakukan; pembanding cara hitung SIPD pada rasio belanja pegawai (hanya tampilan, perhitungan tetap) */
+function temBelum(){try{const KF=S.files.filter(f=>f.enabled&&f.klaim);if(sipdV('tem_kemiskinan')!=null||sipdV('tem_stunting')!=null)return null;
+  if(KF.length&&!KF.some(f=>f.klaim.rows.length))return 'Rekap_Ver9 (claim tematik) yang diunggah masih kosong. Pemda belum melakukan penandaan (claim) sub kegiatan Kemiskinan Ekstrem dan Stunting pada SIPD.';
+  if(!KF.length)return 'Data claim tematik (Rekap_Ver9) belum diunggah. Bila di SIPD kartu claim Kemiskinan Ekstrem dan Stunting bernilai Rp0 atau tidak muncul, penandaan tematik belum dilakukan Pemda.';}catch(e){}return null;}
+{const _vR=vRingkasan;vRingkasan=function(){let h=_vR.apply(this,arguments);const w=temBelum();
+  if(w)h=h.replace('<h3>Belanja Tematik</h3></div>',`<h3>Belanja Tematik</h3><span class="pill warn">Penandaan tematik belum lengkap</span></div><p class="small" style="margin:0 0 8px;padding:6px 10px;border-left:3px solid var(--warn);background:var(--warn-bg,#fff7e0)">${esc(w)} Nilai tematik pada tabel SK dan kertas kerja ditandai kuning sebagai perkiraan sampai claim tersedia.</p>`);return h;};}
+{const _pb=perhitunganBelanja;perhitunganBelanja=function(){let h=_pb.apply(this,arguments);try{const A=C.aggAll,B=V(A,'5'),peg=V(A,'5.1.01');const tP=(C.tests||[]).find(x=>x.id==='pegawai');if(!tP||!B)return h;
+  const rS=div(peg,B),rD=tP.ratio;const sel=rS-rD;
+  const tb=`<tr><td></td><td colspan="2"><div class="tw" style="margin:6px 0 0"><table><thead><tr><th>Pembanding</th><th class="num">Belanja pegawai</th><th class="num">Rasio</th><th>Keterangan</th></tr></thead><tbody>
+   <tr><td>Cara hitung tampilan SIPD (tanpa pengurang)</td><td class="num">Rp${fmt(peg)}</td><td class="num">${pct(rS)}</td><td class="small">${rS>.3?'Tampak melebihi 30%':'Paling tinggi 30%'}</td></tr>
+   <tr><td>Hitung dashboard sesuai peraturan</td><td class="num">Rp${fmt(tP.val)}</td><td class="num"><b>${pct(rD)}</b></td><td class="small">Dipakai pada SK dan kertas kerja</td></tr>
+   <tr class="lv3"><td>Selisih</td><td class="num">Rp${fmt(peg-tP.val)}</td><td class="num">${pct(sel)}</td><td class="small">Tunjangan guru yang bersumber dari TKD, yang pada SIPD tercatat Rp0 sebagai pengurang</td></tr></tbody></table></div></td></tr>`;
+  const k='<tr class="lv2"><td class="muted">5</td><td>Rasio belanja pegawai';const i=h.indexOf(k);if(i<0)return h;const j=h.indexOf('</tr>',i)+5;return h.slice(0,j)+tb+h.slice(j);}catch(e){return h;}};}
+
 rebuild();render();
 </script><!--/v39-->
 
