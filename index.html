@@ -4233,9 +4233,9 @@ async function konfImport(file){try{const buf=await file.arrayBuffer();const wb=
 const _tmRows39=temuanRows;temuanRows=function(){const L=_tmRows39.apply(this,arguments);for(const r of L){r.id=r.kode?aId({cat:String(r.ket||'').split('. ')[0],kode:r.kode,skpd:r.skpd,sub:r.sub}):'U-'+h6(r.ur);const d=decOf(r.id);r.dec=DECL[decSt(r.id)]||'';}return L;};
 async function wkXlsx(){await needLib('xl');const W=workItems(),di=dsInfo(),wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Daftar Pekerjaan',{views:[{state:'frozen',ySplit:3}]});
   ws.addRow([`Daftar pekerjaan evaluasi ${di.daerah} TA ${di.ta} · versi data ${dataVer()} · ${new Date().toISOString().slice(0,10)}`]).font={bold:true};ws.addRow([`Penanggung jawab: ${S.doc.pj||'-'} · tenggat: ${S.doc.tenggat||'-'}`]);
-  const H=['Nomor','Jenis','Masalah','Nilai (Rp)','Tabel/bagian','Kesiapan data','Hasil uji','Tindak lanjut','Keputusan evaluator','Alasan','Jawaban Pemda','Versi jawaban','Nilai setelah koreksi','Bukti penyempurnaan','Pagu sebelum','Pagu sesudah','Dicatat oleh','Waktu'];ws.addRow(H).font={bold:true};
-  for(const w of W){const d=decOf(w.id);ws.addRow([w.id,w.kat,w.masalah,w.nilai,w.tabel,w.kes,w.hasil,tlStatus(w),DECL[d.st]||'',d.alasan||'',d.jawab||'',d.jawabVer||'',d.nilai?+String(d.nilai).replace(/\D/g,''):null,d.bukti||'',d.p0?+String(d.p0).replace(/\D/g,''):null,d.p1?+String(d.p1).replace(/\D/g,''):null,d.by||'',d.tgl||'']);}
-  ws.columns.forEach((c,i)=>c.width=[10,18,60,16,22,14,16,20,18,40,40,10,16,24,14,14,16,16][i]);ws.getColumn(4).numFmt='#,##0';
+  const H=['Nomor','Jenis','Masalah','Nilai (Rp)','Tabel/bagian','Kesiapan data','Hasil uji','Tindak lanjut','Keputusan evaluator','Alasan','Jawaban Pemda','Versi jawaban','Nilai setelah koreksi','Bukti penyempurnaan','Pagu sebelum','Pagu sesudah','Dicatat oleh','Waktu','Kekuatan bukti','Yang perlu dilengkapi','Antisipasi tanggapan Pemda'];ws.addRow(H).font={bold:true};
+  for(const w of W){const d=decOf(w.id);ws.addRow([w.id,w.kat,w.masalah,w.nilai,w.tabel,w.kes,w.hasil,tlStatus(w),DECL[d.st]||'',d.alasan||'',d.jawab||'',d.jawabVer||'',d.nilai?+String(d.nilai).replace(/\D/g,''):null,d.bukti||'',d.p0?+String(d.p0).replace(/\D/g,''):null,d.p1?+String(d.p1).replace(/\D/g,''):null,d.by||'',d.tgl||'',...(()=>{try{const e=evGrade(w);return [e.g,e.kur.join('; '),e.ant];}catch(x){return ['','',''];}})()]);}
+  ws.columns.forEach((c,i)=>c.width=[10,18,60,16,22,14,16,20,18,40,40,10,16,24,14,14,16,16,14,40,60][i]);ws.getColumn(4).numFmt='#,##0';
   const buf=await wb.xlsx.writeBuffer();await saveFile(`Daftar Pekerjaan ${fnBase()}.xlsx`,new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));}
 
 /* ---------- 12. rapor evaluasi per daerah dan rekap se-NTB ---------- */
@@ -5345,6 +5345,7 @@ function bkSheet(wb){const W=workItems().filter(w=>w.kat==='Indikasi temuan'||w.
   for(const w of W){const o=bkOf(w)||{rows:[],calc:[]};const r=wkRef(w);no++;ws.addRow([]);
    const hr=ws.addRow([no,`${w.id}. ${w.masalah}`]);ws.mergeCells(hr.number,2,hr.number,10);hr.eachCell(c=>{c.font={name:FN,size:9,bold:true};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:o.perk?'FFFFFF00':'FFE2EFDA'}};c.border=B4;c.alignment={wrapText:true,vertical:'top'};});
    const kv=(k,v,num)=>{const x=ws.addRow(['',k,v]);ws.mergeCells(x.number,3,x.number,10);if(num)x.getCell(3).numFmt='#,##0;(#,##0)';x.eachCell(c=>{c.font={name:FN,size:9};c.alignment={wrapText:true,vertical:'top'};});x.getCell(2).font={name:FN,size:9,bold:true};return x;};
+   try{const e=evGrade(w);kv('Kekuatan bukti',e.g+(e.kur.length?'. Perlu dilengkapi: '+e.kur.join('; ')+'.':'. Data resmi, kutipan pasal, dan baris data sumber tersedia.'));kv('Antisipasi tanggapan Pemda',e.ant);}catch(x){}
    kv('Status data',o.perk?'Perkiraan; belum dipakai sebagai dasar koreksi sebelum dikonfirmasi':'Lengkap');
    if(w.nilai!=null)kv('Nilai (Rp)',Math.round(w.nilai),1);
    for(const [k,v] of o.calc)kv(k,v==null?'belum ada':typeof v==='number'?Math.round(v):String(v),typeof v==='number');
@@ -5507,6 +5508,19 @@ function pppkSheet(wb){const M=pppkCek();if(!M||!M.ada)return;const FN='Arial',B
   try{const d=dhFor({k:'pppk'});ws.addRow([]);ws.addRow(['Dasar hukum']).font={name:FN,size:10,bold:true};for(const c of d.cit){const r=ws.addRow(['',c.c,'','','','',c.q||c.i||'']);ws.mergeCells(r.number,2,r.number,6);r.eachCell(x=>{x.font={name:FN,size:9};x.alignment={wrapText:true,vertical:'top'};});}}catch(e){}}
 {const _wi5=workItems;workItems=function(){if(C&&C._wk)return C._wk;const W=_wi5.apply(this,arguments);try{const M=pppkCek();if(M&&M.F.length){const g=new Map();for(const f of M.F){const e=g.get(f.jenis)||{n:0,v:0,f};e.n++;e.v+=f.v||0;g.set(f.jenis,e);}let i=0;for(const [j,e] of g){const id='PPPK-'+(++i);if(decSt(id)==='selesai')continue;W.push({id,kat:'Belanja pegawai',masalah:`${j}: ${e.n} rincian`,nilai:e.v,tabel:'Belanja Pegawai',kes:'Lengkap',hasil:'Perlu dicek',next:e.f.ket+' Rincian pada sheet Gaji dan Tunjangan PPPK.',go:{tab:'mandatory'}});}}}catch(e){}if(C)C._wk=W;return W;};}
 
+/* 32. kekuatan bukti per temuan dan antisipasi tanggapan Pemda (pegangan evaluator; tidak masuk SK) */
+{const _wr2=wkRef;wkRef=function(w){if(w&&/^PPPK-/.test(w.id||''))return dhFor({k:'pppk'});if(w&&w.id==='ADD-VER')return dhFor({k:dhKey({txt:'alokasi dana desa'})});return _wr2.apply(this,arguments);};}
+function evGrade(w){let r=null,b=null;try{r=wkRef(w);}catch(e){}try{b=bkOf(w);}catch(e){}
+  const perk=w.kes==='Perkiraan'||(b&&b.perk)||/perkiraan|proksi|sementara/i.test(String(w.kes||'')+' '+String(w.hasil||''));
+  const dasar=!!(r&&r.cit&&r.cit.some(x=>x.s==='v'&&x.i));const data=!!(b&&((b.rows&&b.rows.length)||(b.calc&&b.calc.length)));
+  const kur=[perk&&'angka masih perkiraan; ganti dengan data resmi SIPD/Perda',!dasar&&'kutipan pasal dari naskah resmi belum tersedia',!data&&'rincian data sumber belum terlacak sampai baris berkas'].filter(Boolean);
+  const g=!perk&&dasar&&data?'Kuat':!perk&&(dasar||data)?'Sedang':'Perlu dilengkapi';
+  const T=REGDB&&r&&r.kd?REGDB.topik[r.kd]:null;const kec=T&&T.kec&&!/^[—-]$/.test(T.kec.trim())?T.kec:'';const dok=T&&T.dok?T.dok:'';
+  const ant=kec?`Tanggapan Pemda dapat diterima hanya bila memenuhi pengecualian: ${kec}${dok?' Dibuktikan dengan: '+dok:''}`:`Ketentuan tidak memuat pengecualian. Tanggapan Pemda diterima hanya bila angka dikoreksi pada SIPD${dok?' dan didukung: '+dok:''}`;
+  return {g,kur,ant};}
+{const _wc=wkCard;wkCard=function(w){const h=_wc.apply(this,arguments);if(!h)return h;let e;try{e=evGrade(w);}catch(x){return h;}const col=e.g==='Kuat'?'var(--ok)':e.g==='Sedang'?'var(--warn)':'var(--bad)';
+  const add=`<div class="small" style="margin-top:6px;border-top:1px solid var(--line,#ddd);padding-top:6px"><b>Kekuatan bukti:</b> <span style="color:${col};font-weight:600">${e.g}</span>${e.kur.length?' · Perlu dilengkapi: '+esc(e.kur.join('; ')):' · data resmi, kutipan pasal, dan baris data sumber tersedia.'}<br><b>Antisipasi tanggapan Pemda:</b> ${esc(e.ant)}</div>`;
+  const i=h.lastIndexOf('<p class="small muted" style="margin:4px 0 0">');return i>0?h.slice(0,i)+add+h.slice(i):h+add;};}
 rebuild();render();
 </script><!--/v39-->
 
