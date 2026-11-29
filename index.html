@@ -4781,15 +4781,15 @@ const DH_DB={jadwal:'JDW',lainpad:'LPS',pad:'PAD',transfer:'TRF',earmark:'EPKB',
 const dhCut=(q,n=420)=>q.length<=n?q:q.slice(0,q.lastIndexOf(' ',n))+' …';
 /* rujukan dari Master Database Regulasi (regdb.json); bila belum termuat, katalog DH di atas dipakai */
 function dhDB(k,e){const kd=DH_DB[k],T=REGDB&&kd&&REGDB.topik[kd];if(!T)return null;const ta=String(dsInfo().ta);const cit=[];let ped=false;
-  for(const r of T.refs){if(r.ta&&r.ta!==ta){ped=true;continue;}cit.push({c:r.full,sh:r.s,i:r.q?dhCut(r.q):'',s:r.st,ket:r.ket||'',id:r.id});}
+  for(const r of T.refs){if(r.ta&&r.ta!==ta){ped=true;continue;}cit.push({c:r.full,sh:r.s,i:r.q?dhCut(r.q):'',s:r.st,ket:r.ket||'',id:r.id,hal:r.hal||''});}
   if(ped){const p=dhPed(e);if(p)cit.push(p);}
   if(e.kkn&&!cit.some(x=>/Keputusan Menteri Dalam Negeri/.test(x.c)))cit.push({c:KKN(),i:'Pemutakhiran kodefikasi dan nomenklatur.',s:'v'});
   return {k,kd,j:e.j,cit,arah:T.arah||e.a,kl:T.kl,sif:T.sif,interp:T.interp||'',ok:T.ok||'',cek:cit.some(x=>x.s==='c')};}
 function dhFor(o){const k=o.k||dhKey(o),e=DH[k]||DH.umum;const d=dhDB(k,e);if(d)return d;const cit=e.c.map(([c,i,s])=>({c,i,s:s||'v'}));const p=dhPed(e);if(p)cit.push(p);if(e.kkn)cit.push({c:KKN(),i:'Pemutakhiran kodefikasi dan nomenklatur.',s:'v'});return {k,j:e.j,cit,arah:e.a,cek:cit.some(x=>x.s==='c')};}
 const dhMu=it=>it.ref||(it.ref=dhFor({txt:[(it.t&&it.t.title)||'',it.sub,it.bab].join(' ')}));
-const dhStr=r=>r.cit.map(x=>x.c+(x.s==='c'?' [perlu dicek]':'')).join('; ');
+const dhStr=r=>r.cit.map(x=>x.c+(x.hal?' (halaman '+x.hal+' naskah)':'')+(x.s==='c'?' [perlu dicek]':'')).join('; ');
 const dhIsi=r=>r.interp?r.interp:r.cit.filter(x=>x.i).map(x=>(x.sh||x.c.replace(/ (sebagaimana|jo\.).*$/,''))+': '+x.i).join(' ');
-const dhH=r=>r.cit.map(x=>`<li>${x.s==='c'?'<span class="ph">':''}${esc(x.c)}${x.s==='c'?`</span> <span class="small muted">(${esc(x.ket||'perlu dicek')})</span>`:''}${x.i?` <span class="small muted">— ${esc(x.i)}</span>`:''}</li>`).join('');
+const dhH=r=>r.cit.map(x=>`<li>${x.s==='c'?'<span class="ph">':''}${esc(x.c)}${x.s==='c'?`</span> <span class="small muted">(${esc(x.ket||'perlu dicek')})</span>`:''}${x.i?` <span class="small muted">— ${esc(x.i)}${x.hal?` (halaman ${esc(String(x.hal))} naskah)`:''}</span>`:''}</li>`).join('');
 /* dokumen Dasar Hukum dan Arahan Pembinaan: dikelompokkan per pokok temuan */
 function dhModel(){const R=temuanRows(),G=new Map();for(const r of R){const g=G.get(r.ref.k)||{ref:r.ref,n:0,v:0,ex:[]};g.n++;g.v+=+r.nilai||0;if(g.ex.length<3)g.ex.push(r);G.set(r.ref.k,g);}
   let mu=[];try{mu=withDoc(()=>muatanModel()).items.filter(it=>it.st==='temuan');}catch(e){}
@@ -4800,6 +4800,83 @@ function docDasar(){const di=dsInfo(),L=dhModel();const cek=L.filter(g=>g.ref.ce
   <p>Lampiran kerja ini memuat ketentuan yang menjadi dasar setiap pokok temuan dalam hasil evaluasi, sampai tingkat pasal, ayat, huruf, dan butir, beserta arahan pembinaan bagi Pemerintah ${esc(di.daerah)}. Lampiran ini tidak mengubah isi Keputusan Gubernur.${cek?` Rujukan yang <span class="ph">ditandai kuning</span> (${cek} pokok temuan) perlu dicek dengan naskah peraturan sebelum disampaikan.`:''}</p>
   <table><thead><tr><th style="width:4%">No</th><th style="width:20%">Pokok temuan</th><th style="width:40%">Ketentuan yang mengatur</th><th style="width:36%">Arahan pembinaan</th></tr></thead><tbody>${L.map((g,i)=>`<tr><td class="c">${i+1}</td><td><b>${esc(g.ref.j)}</b>${g.n?`<br><span class="small">${g.n} rincian${g.v?', Rp'+fmt(g.v):''}</span>`:''}${g.sk&&g.sk.length?`<br><span class="small">Muatan SK: ${esc(g.sk.slice(0,4).join('; '))}${g.sk.length>4?'; dan lainnya':''}</span>`:''}${g.ex.length?`<br><span class="small">Contoh: ${esc(g.ex.map(r=>(r.kode?r.kode+' ':'')+(r.ur||'')).join('; ').slice(0,260))}</span>`:''}</td><td><ul style="margin:0;padding-left:14px">${dhH(g.ref)}</ul>${g.ref.interp?`<p class="small" style="margin:4px 0 0">Maksud ketentuan: ${esc(g.ref.interp)}</p>`:''}</td><td>${esc(g.ref.arah)}${g.ref.kl?`<p class="small" style="margin:4px 0 0">Klasifikasi: ${esc(g.ref.kl)}${g.ref.sif&&!/matriks/.test(g.ref.sif)?' ('+esc(g.ref.sif)+')':''}</p>`:''}</td></tr>`).join('')||'<tr><td colspan="4">Tidak ada temuan.</td></tr>'}</tbody></table>
   <p class="small">Sumber rujukan: SK Gubernur hasil evaluasi yang telah diedit Biro Hukum (APBD TA 2027 dan Perubahan APBD TA 2026) dan naskah peraturan yang diunggah. Butir pedoman dipakai hanya untuk pedoman tahun anggaran yang sama.${REGDB?` Rujukan, kutipan, dan arahan diambil dari Master Database Regulasi (${esc(REGDB.versi)}).`:''}</p></div>`;}
+
+
+/* ---------- 21. kartu temuan terpadu, persetujuan evaluator, modul pemeriksaan E-01 s.d. E-25 ---------- */
+DECL.setuju='Disetujui masuk SK';
+DH_ID.bipp='infra';
+/* temuan yang bersifat indikator: perlu diklarifikasi lebih dulu, tidak otomatis merupakan pelanggaran */
+const IND_ID=/^(S-(satu|kor|pok|spek|terush|terusb)|AK-)/;
+function wkRef(w){const tid=/^U-/.test(w.id)?w.id.slice(2).toLowerCase():'';const k=DH_ID[tid]||(/^U-EM-ROKOK/i.test(w.id)?'rokok':/^U-EM-(PBJT|PJU|LISTRIK)/i.test(w.id)?'pbjtl':/^U-EM-/i.test(w.id)?'earmark':/^S-(satu|kor|spek)/.test(w.id)?'korelasi':/^S-pok/.test(w.id)?'penunjang':/^S-sro/.test(w.id)?'kode':/^S-(bnbah|terush|rkpd)/.test(w.id)?'hibah':/^S-(bnbab|terusb)/.test(w.id)?'bansos':/^J-/.test(w.id)?'jadwal':/^T-/.test(w.id)?'transfer':null);
+  try{return k?dhFor({k}):dhFor({txt:w.masalah+' '+(w.tabel||'')});}catch(e){return null;}}
+function wkCard(w){const r=wkRef(w),d=decOf(w.id);if(!r||r.k==='umum'&&!r.cit.length)return '';const ind=IND_ID.test(w.id);
+  const T=REGDB&&r.kd?REGDB.topik[r.kd]:null;
+  return `<div class="wk-card"><div class="wk-cg"><div><b>Kondisi</b><p>${esc(w.masalah)}${w.nilai!=null?` · Rp${fmt(w.nilai)}`:''}${w.tabel?`<br><span class="small muted">${esc(w.tabel)}</span>`:''}</p>
+   ${r.ok?`<b>Kriteria</b><p class="small">${esc(r.ok)}</p>`:''}
+   <b>Sifat temuan</b><p class="small">${ind?'Indikator. Perlu dikonfirmasi atau diklarifikasi lebih dulu; tidak otomatis merupakan pelanggaran.':esc(r.kl||'Hasil uji ketentuan')}${r.sif&&!/matriks/.test(r.sif)&&!ind?` · ${esc(r.sif)}`:''}</p></div>
+   <div><b>Dasar hukum</b><ul style="margin:2px 0 6px;padding-left:16px">${dhH(r)}</ul>${r.interp?`<b>Maksud ketentuan</b><p class="small">${esc(r.interp)}</p>`:''}</div>
+   <div><b>Arahan pembinaan</b><p class="small">${esc(r.arah||'')}</p>${T&&T.dok?`<b>Dokumen verifikasi</b><p class="small">${esc(T.dok)}</p>`:''}
+   <b>Status</b><p class="small">${esc(tlStatus(w))}${d.catatan?`<br>Catatan: ${esc(d.catatan)}`:''}</p></div></div>
+   <p class="small muted" style="margin:4px 0 0">Kartu ini pegangan evaluator. Dasar hukum dan arahan tidak ditambahkan ke kalimat SK.</p></div>`;}
+const _decForm65=decForm;decForm=function(w){let h=_decForm65.apply(this,arguments);const d=decOf(w.id);
+  h=h.replace(`<select id="dcSt">`,`<select id="dcSt"><option value="setuju" ${d.st==='setuju'?'selected':''}>${DECL.setuju}</option>`);
+  h=h.replace(`<button class="btn sm primary" data-wks=`,`<label class="small" style="flex:1;min-width:240px">Catatan evaluator<br><input id="dcCt" value="${esc(d.catatan||'')}" style="width:100%" placeholder="hasil klarifikasi, hal yang perlu dicek ulang"></label><button class="btn sm primary" data-wks=`);
+  h=h.replace(`<td colspan="9">`,`<td colspan="9">${wkCard(w)}`);
+  h=h.replace(`"Diterima sebagian" dan "Diminta perbaikan" tetap dimuat.`,`"Disetujui masuk SK", "Diterima sebagian", dan "Diminta perbaikan" tetap dimuat. Temuan yang belum diputuskan tetap dimuat seperti biasa.`);
+  return h;};
+/* catatan evaluator ikut disimpan bersama keputusan (dibaca sebelum penangan klik utama) */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-wks]');if(!b)return;const c=document.getElementById('dcCt');if(c){S.dec=S.dec||{};S.dec[b.dataset.wks]={...(S.dec[b.dataset.wks]||{}),catatan:c.value.trim()};}},true);
+
+/* paket kerja (Simpan/Buka Proyek): keputusan, catatan, dan hasil modul ikut tersimpan; isi berkas RAPBD tidak disimpan */
+const _pkData65=pkData;pkData=function(){const o=_pkData65.apply(this,arguments);o.v=3;o.mod=S.modRun||null;o.regdb=REGDB?REGDB.versi:null;return o;};
+const _pkLoad65=pkLoad;pkLoad=function(file){const fr=new FileReader();fr.onload=()=>{try{const o=JSON.parse(fr.result);if(o.mod)S.modRun=o.mod;}catch(e){}};fr.readAsText(file);return _pkLoad65.apply(this,arguments);};
+
+/* modul pemeriksaan: setiap modul memakai uji yang sudah ada; status: Sudah diperiksa / Data belum ada / Belum tersedia */
+const KLOK=rx=>{try{const L=kelengkapan().filter(x=>rx.test(x.item));return L.length?L.every(x=>x.ok):null;}catch(e){return null;}};
+const KLCARA=rx=>{try{const x=kelengkapan().find(x=>rx.test(x.item)&&!x.ok);return x?x.cara:'';}catch(e){return '';}};
+const khN=id=>{const k=khususModel().find(x=>x.id===id);return k&&k.L?k.L.length:0;};
+const anN=rx=>anomaliesAll().filter(a=>a.sev!=='info'&&rx.test(a.cat)).length;
+const MODS=[
+ ['E-01','Tahapan dan jadwal penyusunan APBD',()=>{const R=tahRows();if(!R.some(r=>r.e&&(r.e.tgl||r.e.no)))return {st:'data',ket:'Isi tanggal tahapan atau unggah Rekap Jadwal SIPD'};return {n:R.filter(r=>r.ok===false).length};},'mandatory'],
+ ['E-02','Sinkronisasi RKPD, KUA-PPAS, dan RAPBD',()=>{if(jenis()!=='murni')return {st:'na',ket:'Dipakai pada evaluasi APBD murni'};const K=konsSubAll();if(!K)return {st:'data',ket:'Unggah Rekap 17 tahap RKPD dan KUA-PPAS'};return {n:(K.noR||0)+(K.noK||0)+(K.noU||0)};},'telaah'],
+ ['E-03','Pendapatan daerah',()=>V(C.agg,'4')?{n:workItems().filter(w=>/^T-/.test(w.id)).length}:{st:'data',ket:'Unggah Rekap_Ver6'},'kelompok'],
+ ['E-04','Belanja daerah',()=>V(C.agg,'5')?{n:anN(/naik|Kenaikan|Konsentrasi|negatif/i)}:{st:'data',ket:'Unggah Rekap 17'},'kelompok'],
+ ['E-05','Pembiayaan daerah',()=>KLOK(/Rincian pembiayaan/)===false?{st:'data',ket:'Unggah Rekap_Ver7'}:{n:C.tests.filter(t=>t.id==='silpa'&&t.status==='bad').length},'mandatory'],
+ ['E-06','Belanja wajib (mandatory spending)',()=>({n:C.tests.filter(t=>!t.tb&&(t.status==='bad'||t.status==='warn')).length}),'mandatory'],
+ ['E-07','Kesesuaian kodefikasi dan nomenklatur',()=>({n:anN(/Kode|kode|lainnya|klasifikasi/)+khN('sro')}),'anomali'],
+ ['E-08','Korelasi rekening dengan sub kegiatan',()=>({n:khN('kor')}),'khusus'],
+ ['E-09','Korelasi spesifikasi dengan rekening',()=>C.all.some(r=>r.c)?{n:khN('spek')}:{st:'data',ket:'Rekap 17 dengan kolom spesifikasi komponen'},'khusus'],
+ ['E-10','Sub kegiatan yang hanya memiliki satu rekening',()=>({n:khN('satu')}),'khusus'],
+ ['E-11','Kewajaran harga satuan dan koefisien',()=>C.all.some(r=>r.c)?{n:shsrList().length}:{st:'data',ket:'Rekap 17 dengan harga satuan komponen'},'telusur'],
+ ['E-12','Hibah dan bansos yang terus-menerus',()=>KLOK(/Penerima hibah dan bansos APBD/)===false?{st:'data',ket:(c=>!c?'Unggah Rekap 11 tahun sebelumnya':/^Unggah/i.test(c)?c:'Unggah '+c)(KLCARA(/Penerima hibah dan bansos APBD/))}:{n:khN('terush')+khN('terusb')},'khusus'],
+ ['E-13','Kelengkapan penerima hibah dan bansos',()=>KLOK(/Daftar penerima hibah dan bansos/)===false?{st:'data',ket:'Unggah Rekap 11 (Rekap Penerima Bantuan)'}:{n:khN('bnbah')+khN('bnbab')},'khusus'],
+ ['E-14','Konsistensi penerima dengan RKPD',()=>KLOK(/Penerima bantuan pada Penetapan RKPD/)===false?{st:'data',ket:'Unggah Rekap Penerima Bantuan Penetapan RKPD'}:{n:khN('rkpd')},'khusus'],
+ ['E-15','Kesesuaian penggunaan sumber dana',()=>KLOK(/Sumber dana per rincian/)===false?{st:'data',ket:'Rekap 17 dengan kolom sumber dana'}:{n:(C.em||[]).filter(e=>e.status==='bad').length},'mandatory'],
+ ['E-16','Penandaan tematik dan positive list',()=>TEMREF?{n:null}:{st:'data',ket:'Daftar penandaan belum termuat'},'mandatory'],
+ ['E-17','Percepatan penurunan stunting',()=>TEMREF?{n:null,ket:KLOK(/Claim penandaan tematik/)===false?'Claim Pemda belum ada; dipakai perkiraan':''}:{st:'data',ket:'Daftar penandaan belum termuat'},'mandatory'],
+ ['E-18','Penanggulangan kemiskinan ekstrem',()=>TEMREF?{n:null,ket:KLOK(/Claim penandaan tematik/)===false?'Claim Pemda belum ada; dipakai perkiraan':''}:{st:'data',ket:'Daftar penandaan belum termuat'},'mandatory'],
+ ['E-19','Pengendalian inflasi',()=>TEMREF?{n:null}:{st:'data',ket:'Daftar penandaan belum termuat'},'mandatory'],
+ ['E-20','Penganggaran SPM',()=>KLOK(/Penandaan SPM/)===false?{st:'data',ket:'Unggah Rekap_Ver8'}:{n:null},'mandatory'],
+ ['E-21','Potensi duplikasi penganggaran',()=>({st:'na',ket:'Komponen kembar dalam satu sub kegiatan dapat dilihat di Telusur Rincian; uji duplikasi lintas SKPD belum tersedia'}),'telusur'],
+ ['E-22','Indikator, target, dan keluaran',()=>({st:'na',ket:'Menunggu berkas indikator Renja/RKA SIPD'}),null],
+ ['E-23','Potensi pengulangan temuan BPK',()=>({st:'na',ket:'Menunggu daftar temuan LHP BPK'}),null],
+ ['E-24','Efektivitas dan efisiensi belanja',()=>({n:kualitas().filter(q=>q.st==='bad'||q.st==='warn').length}),'output'],
+ ['E-25','Kepatuhan penyempurnaan hasil evaluasi',()=>{const n=Object.values(S.dec||{}).filter(d=>d.bukti).length;return n?{n}:{st:'data',ket:'Diisi setelah SK ditetapkan: bukti penyempurnaan pada Catat Keputusan'};},null]];
+function modRunAll(){const res={};for(const [k,nm,fn] of MODS){try{const r=fn()||{};res[k]={st:r.st||'ok',n:r.n==null?null:r.n,ket:r.ket||''};}catch(e){res[k]={st:'err',n:null,ket:'Gagal dijalankan: '+(e.message||e)};}}
+  S.modRun={at:new Date().toISOString().slice(0,16).replace('T',' '),ver:dataVer(),jenis:jenis(),res};return S.modRun;}
+const MODST={ok:'Sudah diperiksa',data:'Data belum ada',na:'Belum tersedia',err:'Gagal dijalankan'};
+function modPanel(){const M=S.modRun&&S.modRun.ver===dataVer()&&S.modRun.jenis===jenis()?S.modRun:null;const res=M?M.res:{};
+  const c=s=>M?Object.values(res).filter(r=>r.st===s).length:0;
+  return `<details class="panel" id="v65-mod" ${S.modOpen?'open':''}><summary style="cursor:pointer"><b>Modul pemeriksaan E-01 s.d. E-25</b> <span class="small muted">${M?`dijalankan ${esc(M.at)} · ${c('ok')} sudah diperiksa, ${c('data')} data belum ada, ${c('na')} belum tersedia`:'belum dijalankan untuk versi data ini'}</span></summary>
+  <div class="row" style="justify-content:flex-start;gap:6px;margin:8px 0"><button class="btn sm primary" data-mod="run">Jalankan semua</button><span class="small muted">Setiap modul memakai uji yang sudah ada pada dashboard. Jumlah adalah banyaknya indikasi; indikasi bukan keputusan.</span></div>
+  <div class="tw"><table><thead><tr><th>Modul</th><th>Objek pemeriksaan</th><th>Status</th><th class="num">Indikasi</th><th>Keterangan</th><th></th></tr></thead><tbody>
+  ${MODS.map(([k,nm,,tab])=>{const r=res[k];const st=r?r.st:'';return `<tr><td class="mono small">${k}</td><td>${esc(nm)}</td><td class="small">${r?`<span class="pill ${st==='ok'?'ok':st==='data'?'warn':''}">${MODST[st]}</span>`:'<span class="muted">Belum dijalankan</span>'}</td><td class="num">${r&&r.n!=null?fmt(r.n):'–'}</td><td class="small">${esc(r?r.ket:'')}</td><td>${tab?`<button class="btn sm" data-modgo="${tab}">Lihat</button>`:''}</td></tr>`;}).join('')}</tbody></table></div></details>`;}
+const _workPage65=workPage;workPage=function(){const h=_workPage65.apply(this,arguments);return h.replace(/(<div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start;margin-bottom:8px">\s*<select id="wkKat">)/,modPanel()+'$1');};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mod],[data-modgo]');if(!b)return;
+  if(b.dataset.mod==='run'){toast('Menjalankan modul pemeriksaan…');setTimeout(()=>{modRunAll();S.modOpen=1;render();const r=S.modRun.res;toast(`Selesai: ${Object.values(r).filter(x=>x.st==='ok').length} modul diperiksa, ${Object.values(r).filter(x=>x.st==='data').length} menunggu data.`);},30);return;}
+  if(b.dataset.modgo){S.modOpen=1;S.tab=b.dataset.modgo;render();window.scrollTo(0,0);}});
+document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='v65-mod')S.modOpen=e.target.open?1:0;},true);
+(function(){const st=document.createElement('style');st.textContent=`.wk-card{border:1px solid var(--line);border-left:3px solid var(--accent,#29256a);border-radius:6px;padding:8px 10px;margin-bottom:8px;background:var(--bg2,transparent)}.wk-card p{margin:2px 0 6px}.wk-cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}`;document.head.appendChild(st);})();
 
 rebuild();render();
 </script><!--/v39-->
