@@ -3524,7 +3524,7 @@ function readRekap(T,name){const head=T.slice(0,600).toUpperCase();const F={};co
   {const ti=(t.match(/(?:UNTUK|BELANJA|PENGGUNAAN)\s+([A-Z0-9 ,\-()/]+?)\s+PEMERINTAH (?:KABUPATEN|KOTA)/)||[,''])[1].toLowerCase().trim();const v=after(T,/TOTAL ALOKASI[^0-9]{0,160}/i)||after(T,/\bTOTAL\b[^0-9]{0,80}/i);return {jenis:'Rekapitulasi SIPD'+(ti?': '+ti:' (jenis lain)'),F,notes:v?['total '+v+' (dicatat sebagai pendukung)']:['dicatat sebagai pendukung'],info:1};}}
 function tglISO(s){const m=String(s).match(/(\d{1,2})\s*(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s*(\d{4})/i);if(!m)return null;const b=BLNI.indexOf(m[2].toLowerCase())+1;return `${m[3]}-${String(b).padStart(2,'0')}-${m[1].padStart(2,'0')}`;}
 const SURAT=[['setuju',/persetujuan (bersama|penetapan rancangan peraturan daerah)|berita acara persetujuan/i],['kua3',/nota kesepakatan[\s\S]{0,80}(kebijakan umum|\bKUA\b)/i],['kua4',/nota kesepakatan[\s\S]{0,80}(prioritas dan plafon|\bPPAS\b)/i],['apip',/reviu (rancangan|rapbd|dokumen)|hasil reviu|laporan hasil reviu/i],['dprd',/penyampaian nota keuangan|nota keuangan dan raperda/i],['kua2',/penyampaian rancangan (kua|kebijakan umum)[\s\S]{0,60}dprd/i],['kua1',/ketua tapd|tim anggaran pemerintah daerah[\s\S]{0,80}penyampaian/i],['rkpd',/rencana kerja pemerintah daerah[\s\S]{0,80}(penetapan|peraturan bupati|peraturan wali)/i]];
-function readSurat(T,name){const s=T.slice(0,3000).replace(/(\d) (?=\d)/g,'$1');let no=(s.match(/Nomor\s*:?\s*([A-Z0-9][^\n]{2,60}?\/\s*[IVX]+\s*\/\s*\d{4})/i)||s.match(/\b([A-Z]{0,3}\.?\s?\d{3}(?:\.\d+)*\s*\/[^\n]{1,40}?\/\s*[IVX]+\s*\/\s*\d{4})/)||[])[1];if(no)no=no.replace(/\s*\/\s*/g,'/').replace(/^:\s*/,'').split('/').map(x=>/^[A-Za-z .\s]+$/.test(x)?x.replace(/\s+/g,''):x.trim()).join('/');
+function readSurat(T,name){const s=T.slice(0,3000).replace(/(\d) (?=\d)/g,'$1');let no=(s.match(/Nomor\s*:?\s*([A-Z0-9][^\n]{2,60}?\/\s*[IVX]+\s*\/\s*\d{4})/i)||s.match(/\b([A-Z]{0,3}\.?\s?\d{3}(?:\.\d+)*\s*\/[^\n]{1,40}?\/\s*[IVX]+\s*\/\s*\d{4})/)||[])[1];if(!no)no=(s.match(/Nomor\s*:?\s*([A-Z]{0,3}\.?\d{3}(?:\.\d+)*\s*\/\s*[^\n\/]{1,12}?\s*\/\s*[A-Z][A-Za-z.\-]{1,15}\s*\/\s*\d{4})/i)||[])[1];if(no)no=no.replace(/\s*\/\s*/g,'/').replace(/^:\s*/,'').split('/').map(x=>/^[A-Za-z .\s]+$/.test(x)?x.replace(/\s+/g,''):x.trim()).join('/');
   const tl=T.replace(/(\d) (?=\d)/g,'$1');const tgl=tglISO((tl.match(/(?:pada tanggal|tanggal)\s*:?\s*\d{1,2}\s+\w+\s+\d{4}/i)||[''])[0]||s.replace(/[,.'’]/g,' '));const jn=/pertanggungjawaban/i.test(name+' '+s)?'lpj':/perubahan/i.test(name+' '+s.slice(0,1500))?'perubahan':'murni';
   const hit=SURAT.find(([k,re])=>re.test(name+' '+s));return {k:hit&&hit[0],no:no&&no.replace(/\s+/g,' ').trim(),tgl,jn};}
 function applyDoc(d){if(d.dupOf){d.used=[];return;}const j=(d.surat&&d.surat.jn)||jenis();const keys=(TAH[j]||[]).map(x=>x[0]);d.used=[];
@@ -5330,6 +5330,81 @@ function bkSheet(wb){const W=workItems().filter(w=>w.kat==='Indikasi temuan'||w.
    o.rows.slice(0,MAX).forEach((x,i)=>{const s=BK_SRC(x);const rr=ws.addRow([i+1,x.skpd||'',BK_S(x),x.kode,BK_U(x),x.sumber||'',Math.round(BK_V(x)),s[0],s[1],s[2]===''?'':+s[2]||s[2]]);rr.getCell(7).numFmt='#,##0;(#,##0)';rr.eachCell(c=>{c.font={name:FN,size:9};c.border=B4;c.alignment={wrapText:true,vertical:'top'};});});
    const tot=ws.addRow(['','Jumlah '+o.rows.length+' baris','','','','',Math.round(o.rows.reduce((s,x)=>s+BK_V(x),0))]);tot.getCell(7).numFmt='#,##0;(#,##0)';tot.eachCell(c=>{c.font={name:FN,size:9,bold:true};});
    if(o.rows.length>MAX)ws.addRow(['',`Ditampilkan ${MAX} baris pertama; seluruh ${o.rows.length} baris dapat dibuka pada aplikasi (tombol Data Sumber).`]).font={name:FN,size:9,italic:true};}}
+
+/* 28. pembacaan PDF: susunan baris dan kolom per halaman, angka yang terpotong antarbaris disambung, kepala/kaki halaman berulang tidak diulang, OCR di peramban untuk halaman hasil pindaian, laporan per halaman */
+LIBS.ocr=['https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'];
+const OCR_OPT={workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/ind@1.0.0/4.0.0_best_int'};
+const OCR_MAX=25,PDF_PG=new Map();let OCR_W=null;
+async function ocrWorker(){if(OCR_W)return OCR_W;await needLib('ocr');OCR_W=Tesseract.createWorker('ind',1,OCR_OPT).catch(e=>{OCR_W=null;throw e;});return OCR_W;}
+const PM_FULL=/^\(?-?\d{1,3}(?:\.\d{3})+,\d{2}\)?$/,PM_GRP=/^\(?-?\d{1,3}(?:\.\d{3})*$/,PM_A=/^\(?-?[\d.]*\d\.?$/,PM_B=/^\.?[\d.]*\d(?:,\d{0,2})?\)?$/,PM_ANY=/\d{1,3}(?:\.\d{3})+,\d{2}|\d+,\d{2}/g;
+/* sambung angka yang terpotong ke baris berikutnya dalam kolom yang sama, misalnya "1.234.567." dan "890,00" */
+function pdfJoinNum(L){let n=0;for(let i=0;i+1<L.length;i++){const A=L[i],B=L[i+1];if(A.y-B.y>(A.h||10)*2.2)continue;
+   for(const a of A.it){if(!PM_A.test(a.s)||PM_FULL.test(a.s)||!/\./.test(a.s)&&!B.it.some(b=>/^\./.test(b.s)))continue;const ax0=a.x,ax1=a.x+(a.w||a.s.length*4);
+     const k=B.it.findIndex(b=>{if(!PM_B.test(b.s))return false;const bx1=b.x+(b.w||b.s.length*4);if(bx1<ax0-12||b.x>ax1+12)return false;const c=a.s+b.s;return PM_FULL.test(c)&&(!PM_FULL.test(b.s)||!PM_GRP.test(a.s));});
+     if(k<0)continue;const b=B.it[k];a.s=a.s+b.s;a.w=Math.max(ax1,b.x+(b.w||0))-ax0;B.it.splice(k,1);n++;}
+   if(!B.it.length){L.splice(i+1,1);i--;}}return n;}
+const pdfLineTxt=l=>l.it.map(o=>o.s).join(' ').replace(/\s+/g,' ').trim();
+/* kolom: titik awal sel yang sering muncul pada halaman */
+function pdfCols(L){const c=new Map();for(const l of L)for(const o of l.it){const k=Math.round(o.x/8);c.set(k,(c.get(k)||0)+1);}const min=Math.max(3,L.length*0.25);const A=[...c].filter(([,v])=>v>=min).map(([k])=>k*8).sort((a,b)=>a-b);const out=[];for(const x of A)if(!out.length||x-out[out.length-1]>16)out.push(x);return out;}
+async function ocrPage(pg){const W=await ocrWorker();const vp=pg.getViewport({scale:2.2});const cv=document.createElement('canvas');cv.width=Math.ceil(vp.width);cv.height=Math.ceil(vp.height);const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
+  await pg.render({canvasContext:cx,viewport:vp}).promise;const r=await W.recognize(cv);const D=r.data||{};const L=[];let low=0,nw=0;const lowW=[];
+  for(const ln of D.lines||[]){const ws=(ln.words||[]).filter(w=>w.text&&w.text.trim());if(!ws.length)continue;const it=[];let cur=null;const ch=ws.reduce((s,w)=>s+(w.bbox.x1-w.bbox.x0)/Math.max(1,w.text.length),0)/ws.length;
+    for(const w of ws){nw++;if(w.confidence<60){low++;if(lowW.length<12)lowW.push(w.text);}const x=w.bbox.x0/2.2;if(cur&&w.bbox.x0-cur.x1<ch*2.2){cur.s+=' '+w.text;cur.x1=w.bbox.x1;cur.cf=Math.min(cur.cf,w.confidence);}else{cur={x,s:w.text,x1:w.bbox.x1,cf:w.confidence};it.push(cur);}}
+    for(const o of it){o.w=(o.x1/2.2)-o.x;delete o.x1;}L.push({y:-(ln.bbox?ln.bbox.y0:0)/2.2,h:ln.bbox?(ln.bbox.y1-ln.bbox.y0)/2.2:10,it,cf:ln.confidence});}
+  cv.width=cv.height=0;return {L,conf:Math.round(D.confidence||0),low,nw,lowW};}
+pdfText=async function(file,opt={}){await needLib('pdf');const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const N=doc.numPages;const P=[],emp=[];let ocrN=0,ocrErr='';
+  for(let i=1;i<=N;i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();const L=[];
+    for(const it of tc.items){if(!it.str||!it.str.trim())continue;const y=it.transform[5],x=it.transform[4],h=Math.hypot(it.transform[2],it.transform[3])||it.height||10;let l=L.find(l=>Math.abs(l.y-y)<3);if(!l)L.push(l={y,h,it:[]});l.it.push({x,s:it.str,w:it.width||0});}
+    L.sort((a,b)=>b.y-a.y);for(const l of L)l.it.sort((a,b)=>a.x-b.x);
+    const pp={p:i,src:'teks',conf:100,fail:[],join:0};
+    if(!L.length){emp.push(i);pp.src='gambar';pp.conf=0;
+      if(opt.ocr!==false&&ocrN<(opt.max||OCR_MAX)){try{if(opt.prog)opt.prog(i,N);const o=await ocrPage(pg);ocrN++;if(o.L.length){L.push(...o.L);pp.src='ocr';pp.conf=o.conf;if(o.low)pp.fail.push(`${o.low} dari ${o.nw} kata kurang jelas${o.lowW.length?': '+o.lowW.join(', '):''}`);}else pp.fail.push('Halaman gambar tanpa teks yang dapat dikenali');}catch(e){ocrErr=e.message||String(e);pp.fail.push('OCR tidak dapat dijalankan: '+ocrErr);}}
+      else pp.fail.push(opt.ocr===false?'Halaman gambar; OCR tidak dijalankan':`Halaman gambar; melewati batas OCR otomatis ${opt.max||OCR_MAX} halaman`);}
+    pp.join=pdfJoinNum(L);P.push({L,pp});pg.cleanup&&pg.cleanup();}
+  /* kepala/kaki halaman yang sama di banyak halaman hanya dimuat sekali */
+  const key=t=>t.replace(/\d+/g,'#').toLowerCase();const cnt=new Map();const tx=P.filter(x=>x.L.length).length;
+  for(const x of P){const n=x.L.length;const seen=new Set();x.L.forEach((l,j)=>{if(j>=8&&j<n-3)return;const t=pdfLineTxt(l);if(t.length<6||PM_ANY.test(t)){PM_ANY.lastIndex=0;return;}PM_ANY.lastIndex=0;const k=key(t);if(seen.has(k))return;seen.add(k);cnt.set(k,(cnt.get(k)||0)+1);});}
+  const rep=new Set(tx>=3?[...cnt].filter(([,v])=>v>=3&&v>=tx*0.6).map(([k])=>k):[]);const first=new Set();const pages=[];
+  for(const x of P){const n=x.L.length;let rm=0;const keep=x.L.filter((l,j)=>{if(j>=8&&j<n-3)return true;const t=pdfLineTxt(l);const k=key(t);if(!rep.has(k))return true;if(!first.has(k)){first.add(k);return true;}rm++;return false;});
+    const lines=keep.map(pdfLineTxt).filter(Boolean);pages.push(lines.join('\n'));const nums=(lines.join(' ').match(PM_ANY)||[]).length;
+    Object.assign(x.pp,{lines:lines.length,chars:lines.join('').replace(/\s/g,'').length,nums,rep:rm});x.keep=keep;}
+  const pp=P.map(x=>x.pp);const store=P.slice(0,80).map(x=>({cols:pdfCols(x.keep),L:x.keep.map(l=>({it:l.it.map(o=>({x:o.x,s:o.s,cf:o.cf})),cf:l.cf}))}));
+  return {text:pages.join('\n'),pages:N,emp:emp.filter(i=>pp[i-1].src!=='ocr'),pp,store,ocrN,ocrErr,rep:rep.size};};
+{const _rd=readDocFile;readDocFile=async function(file){if(!isPdf(file.name))return _rd.apply(this,arguments);let R=null;const _pt=pdfText;
+   pdfText=async f=>{R=await _pt(f,{prog:(i,n)=>toast(`OCR ${file.name}: halaman ${i} dari ${n}. Dibaca di peramban, tidak dikirim ke luar.`)});return R;};
+   let d;try{d=await _rd.apply(this,arguments);}finally{pdfText=_pt;}
+   if(R){d.pp=R.pp;d.ocrN=R.ocrN;d.rep=R.rep;PDF_PG.set(d.id,R.store);const oc=R.pp.filter(x=>x.src==='ocr');
+     if(oc.length){d.ocr=true;const cf=Math.round(oc.reduce((s,x)=>s+x.conf,0)/oc.length);d.ocrConf=cf;d.notes=(d.notes||[]).concat(`${oc.length} halaman hasil pindaian dibaca dengan OCR (keyakinan rata-rata ${cf}%); cocokkan nomor, tanggal, dan angka dengan naskah`);
+       if(d.scan&&d.chars>=40){d.scan=false;}
+       if(d.surat&&d.surat.no&&!/^[A-Z]{0,3}\.?\d{3}(?:\.\d+)*\/\d{1,5}\/[A-Z][A-Za-z.\-]{1,15}\/\d{4}$/.test(d.surat.no.replace(/\s+/g,''))){d.notes.push('Nomor surat terbaca OCR kurang jelas ("'+esc(d.surat.no)+'"), tidak diisikan; ketik nomor pada panel Isian dokumen');d.surat.noOcr=d.surat.no;d.surat.no='';}
+       if(d.surat&&(d.surat.no||d.surat.tgl))d.notes.push('Nomor/tanggal surat berasal dari OCR'+(d.surat.no?' (nomor '+esc(d.surat.no)+')':'')+(d.surat.tgl?' (tanggal '+esc(d.surat.tgl)+')':'')+'; cocokkan dengan naskah');}
+     const jn=R.pp.reduce((s,x)=>s+(x.join||0),0);if(jn)d.notes=(d.notes||[]).concat(`${jn} angka yang terpotong ke baris berikutnya disambung`);
+     const gm=R.pp.filter(x=>x.src==='gambar');if(gm.length&&R.ocrErr)d.notes=(d.notes||[]).concat('OCR tidak dapat dijalankan ('+esc(R.ocrErr)+'); halaman gambar perlu diketik manual');}
+   return d;};}
+const PG_SRC={teks:'Teks asli',ocr:'OCR',gambar:'Gambar, tidak terbaca'};
+function pdfPgDlg(id){const d=(S.docs||[]).find(x=>String(x.id)===String(id));if(!d||!d.pp)return;const ST=PDF_PG.get(d.id)||[];
+  let h=`<p class="small">${esc(d.name)} · ${d.pages} halaman · ${esc(d.jenis||'')}</p><p class="small muted">Teks asli = teks dari berkas PDF, keyakinan penuh. OCR = halaman hasil pindaian yang dibaca dengan pengenalan huruf di peramban; kata yang kurang jelas ditandai kuning. Kepala/kaki halaman yang berulang hanya dimuat sekali.</p>
+  <div class="tw"><table><thead><tr><th>Hlm</th><th>Cara baca</th><th class="num">Keyakinan</th><th class="num">Baris</th><th class="num">Angka terbaca</th><th>Catatan</th><th></th></tr></thead><tbody>${d.pp.map(x=>`<tr${x.src==='gambar'?' style="background:#fde2e2"':x.src==='ocr'&&x.conf<80?' style="background:#fff7cc"':''}><td>${x.p}</td><td>${PG_SRC[x.src]||x.src}</td><td class="num">${x.conf}%</td><td class="num">${x.lines||0}</td><td class="num">${x.nums||0}</td><td class="small">${esc([...(x.fail||[]),x.join?x.join+' angka disambung':'',x.rep?x.rep+' baris kepala/kaki halaman tidak diulang':''].filter(Boolean).join('; '))}</td><td>${ST[x.p-1]&&ST[x.p-1].L.length?`<button class="btn sm" data-pdfv="${esc(String(d.id))}:${x.p}">Lihat isi</button>`:''}</td></tr>`).join('')}</tbody></table></div>
+  <p style="margin-top:8px"><button class="btn sm" data-pdfx="${esc(String(d.id))}">Unduh Excel hasil pembacaan</button></p>`;
+  dlgShow('Hasil pembacaan per halaman',h);}
+function pdfPgView(id,p){const d=(S.docs||[]).find(x=>String(x.id)===String(id));const ST=d&&PDF_PG.get(d.id);const G=ST&&ST[p-1];if(!G)return;const C0=G.cols.length?G.cols:[0];const nc=C0.length;
+  const ci=x=>{let k=0;for(let j=0;j<nc;j++)if(x>=C0[j]-10)k=j;return k;};
+  const rows=G.L.map(l=>{const c=Array(nc).fill(null).map(()=>[]);for(const o of l.it)c[ci(o.x)].push(o);return `<tr>${c.map(a=>`<td class="small${a.some(o=>/[\d],\d{2}/.test(o.s))?' num':''}">${a.map(o=>o.cf!=null&&o.cf<60?`<span style="background:#fff3a0" title="kurang jelas (${Math.round(o.cf)}%)">${esc(o.s)}</span>`:esc(o.s)).join(' ')}</td>`).join('')}</tr>`;}).join('');
+  dlgShow(`${d.name}, halaman ${p}`,`<p class="small muted">${nc} kolom dikenali dari letak teks. ${(d.pp[p-1]||{}).src==='ocr'?'Hasil OCR; kata berlatar kuning kurang jelas.':'Teks asli PDF.'}</p><div class="tw"><table><tbody>${rows}</tbody></table></div><p><button class="btn sm" data-pdfp="${esc(String(d.id))}">Kembali ke daftar halaman</button></p>`);}
+async function pdfXlsx(id){const d=(S.docs||[]).find(x=>String(x.id)===String(id));const ST=d&&PDF_PG.get(d.id);if(!ST)return;await needLib('xl');const wb=new ExcelJS.Workbook();const FN='Arial';
+  const s0=wb.addWorksheet('Ringkasan halaman');s0.columns=[{width:8},{width:20},{width:12},{width:10},{width:14},{width:70}];s0.addRow(['Hasil pembacaan '+d.name]).font={name:FN,bold:true};s0.addRow(['Hlm','Cara baca','Keyakinan (%)','Baris','Angka terbaca','Catatan']).font={name:FN,bold:true};
+  for(const x of d.pp){const r=s0.addRow([x.p,PG_SRC[x.src]||x.src,x.conf,x.lines||0,x.nums||0,[...(x.fail||[]),x.join?x.join+' angka disambung':''].filter(Boolean).join('; ')]);if(x.src!=='teks')r.eachCell(c=>c.fill={type:'pattern',pattern:'solid',fgColor:{argb:x.src==='gambar'?'FFFFC7CE':'FFFFFF00'}});}
+  const ws=wb.addWorksheet('Isi per halaman');ws.addRow(['Hlm','Baris','Kolom 1 dst']).font={name:FN,bold:true};
+  ST.forEach((G,pi)=>{const C0=G.cols.length?G.cols:[0];const ci=x=>{let k=0;for(let j=0;j<C0.length;j++)if(x>=C0[j]-10)k=j;return k;};G.L.forEach((l,li)=>{const c=Array(C0.length).fill('');const low=Array(C0.length).fill(false);for(const o of l.it){const k=ci(o.x);c[k]=(c[k]?c[k]+' ':'')+o.s;if(o.cf!=null&&o.cf<60)low[k]=true;}
+     const r=ws.addRow([pi+1,li+1,...c.map(v=>PM_FULL.test(v.trim())?(/^\(|^-/.test(v.trim())?-1:1)*+v.replace(/[()\s-]/g,'').replace(/\./g,'').replace(',','.'):v)]);low.forEach((b,k)=>{if(b)r.getCell(k+3).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}};});});});
+  for(const c of ws.columns)c.width=18;ws.getColumn(1).width=6;ws.getColumn(2).width=6;
+  await saveFile('Hasil pembacaan '+d.name.replace(/\.pdf$/i,'')+'.xlsx',new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pdfp],[data-pdfv],[data-pdfx],[data-pdfo]');if(!b)return;e.preventDefault();const d=b.dataset;
+  if(d.pdfp)pdfPgDlg(d.pdfp);else if(d.pdfv){const [i,p]=d.pdfv.split(':');pdfPgView(i,+p);}else if(d.pdfx)pdfXlsx(d.pdfx).catch(er=>toast('Gagal membuat Excel: '+er.message));});
+{const _dr=docReport;docReport=function(d){const o=_dr.apply(this,arguments);if(d&&d.pp){const oc=d.pp.filter(x=>x.src==='ocr').length,gm=d.pp.filter(x=>x.src==='gambar').length;
+   o.isi.push(`Per halaman: ${d.pp.length-oc-gm} teks asli${oc?`, ${oc} OCR (keyakinan ${d.ocrConf}%)`:''}${gm?`, ${gm} tidak terbaca`:''} · <button class="btn sm" data-pdfp="${esc(String(d.id))}">Rincian per halaman</button>`);
+   if(d.ocr&&o.st==='ok')o.st='warn';if(d.ocr)o.warn.push('Sebagian isi dibaca dengan OCR; periksa nomor, tanggal, dan angka pada rincian per halaman sebelum dipakai.');}return o;};}
+{const _dh=docsH;docsH=function(){let h=_dh.apply(this,arguments);for(const d of S.docs||[])if(d.pp){const k=`<td class="small">${esc(d.name)}</td>`;h=h.replace(k,`<td class="small">${esc(d.name)}<br><button class="btn sm" data-pdfp="${esc(String(d.id))}">Rincian per halaman</button></td>`);}return h;};}
 
 rebuild();render();
 </script><!--/v39-->
