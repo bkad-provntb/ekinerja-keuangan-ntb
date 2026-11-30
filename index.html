@@ -1053,9 +1053,10 @@ function dashAnalisis(){const A=C.agg,P=V(A,'4'),B=V(A,'5'),pp=V(A,'6.1'),pk=V(A
   const ok=C.tests.filter(t=>t.status==='ok').length,bd=C.tests.filter(t=>t.status==='bad').length;
   h+=`<section class="dsec"><div class="dh"><h3>Belanja Wajib</h3><span class="small"><span class="pill ok">${ok} memenuhi</span> <span class="pill bad">${bd} belum</span> <a class="clk" data-tab="mandatory">semua uji</a></span></div><div class="dg3">${wj}</div></section>`;
   // tematik
-  const BA=V(C.aggAll,'5');const spm=C.all.some(r=>/spm/i.test(r.tag||''))?sumRows(C.rows,r=>r.kode.startsWith('5')&&/spm/i.test(r.tag||'')):null;let km=null;try{const o=temRef('kemiskinan');km=o?o.tot.t:null;}catch(e){}
-  const tc=(n,v,tab,ket)=>`<article class="dc"><div class="k">${n}</div><div class="v sm">${v==null?'–':'Rp'+fmt(v)}</div><span class="sub">${v==null?ket||'perlu penandaan':pct(div(v,B))+' dari total belanja'}</span><a class="clk lk" data-tab="${tab}">Lihat rincian</a></article>`;
-  h+=`<section class="dsec"><div class="dh"><h3>Belanja Tematik</h3></div><div class="dg5">${tc('Standar Pelayanan Minimal',spm,'mandatory','penandaan SPM belum ada pada berkas')}${tc('Kemiskinan Ekstrem',km,'mandatory','daftar penandaan belum dimuat')}${tc('Belanja Hibah',V(A,'5.1.05'),'khusus')}${tc('Bantuan Sosial',V(A,'5.1.06'),'khusus')}${tc('Bantuan Keuangan',V(A,'5.4.02'),'khusus')}</div></section>`;
+  const BA=V(C.aggAll,'5');let spm=C.all.some(r=>/spm/i.test(r.tag||''))?sumRows(C.rows,r=>r.kode.startsWith('5')&&/spm/i.test(r.tag||'')):null;let spmS='';if(spm==null){try{const s8=spm8For();if(s8){spm=spm8Tot(s8);spmS='dari Rekap 8 SIPD (pagu validasi)';}}catch(e){}}/* v86: kartu Kemiskinan Ekstrem = baris total Tabel SK (Total Alokasi Penanganan Kemiskinan Ekstrem), bukan seluruh anggaran sub kegiatan bertanda */let km=null,kmE=false;try{const Z=temTbl('kemiskinan');if(Z){const x=Z.R.filter(r=>r.f&&r.f.b&&!r.f.p).pop();if(x&&x.v!=null){km=x.v;kmE=!!(x.f.c&&Z.est);}}}catch(e){}
+  const spmKet=!C.all.some(r=>r.sub)?'perlu Rekap SIPD per sub kegiatan dan Rekap_Ver2 (penandaan SPM)':'Rekap_Ver2 (penandaan SPM) belum diunggah';
+  const tc=(n,v,tab,ket,est)=>`<article class="dc"><div class="k">${n}${est?' <span class="chip" style="background:#fff3b0">perkiraan</span>':''}</div><div class="v sm">${v==null?'–':'Rp'+fmt(v)}</div><span class="sub">${v==null?ket||'perlu penandaan':pct(div(v,B))+' dari total belanja'+(est?'; klaim tematik (Rekap_Ver9) belum ada':'')}</span><a class="clk lk" data-tab="${tab}">Lihat rincian</a></article>`;
+  h+=`<section class="dsec"><div class="dh"><h3>Belanja Tematik</h3></div><div class="dg5">${tc('Standar Pelayanan Minimal',spm,'mandatory',spmKet).replace('dari total belanja</span>','dari total belanja'+(spmS?'; '+spmS:'')+'</span>')}${C.all.some(r=>r.sub)?tc('Kemiskinan Ekstrem',km,'mandatory','daftar penandaan belum dimuat',kmE):tc('Kemiskinan Ekstrem',null,'mandatory','perlu Rekap SIPD per sub kegiatan')}${tc('Belanja Hibah',V(A,'5.1.05'),'khusus')}${tc('Bantuan Sosial',V(A,'5.1.06'),'khusus')}${tc('Bantuan Keuangan',V(A,'5.4.02'),'khusus')}</div></section>`;
   // pendapatan
   const R4=C.rows.filter(r=>r.kode.startsWith('4')&&C.val(r));const top=[...R4].sort((a,b)=>C.val(b)-C.val(a)).slice(0,5);const pad=V(A,'4.1'),tr=V(A,'4.2');
   h+=`<section class="dsec"><div class="dh"><h3>Pendapatan</h3><span class="small muted">${R4.length} rekening</span></div><div class="dg3">
@@ -2247,7 +2248,7 @@ function KLAIM(key){const R=TEMREF&&TEMREF[key];const F=S.files.filter(f=>f.enab
   if(key==='kemiskinan'){for(const k of ['L','TL','P']){const x=sipdV('tem_kemiskinan_'+k);if(x!=null)o.d[k]=x;}for(const k of [1,2,3]){const x=sipdV('tem_kemiskinan_s'+k);if(x!=null)o.g[k]=x;}}
   if(key==='stunting'){for(const [k,f] of [['Spesifik','spes'],['Sensitif','sens'],['Pendukung','pend']]){const x=sipdV('tem_stunting_'+f);if(x!=null)o.g[k]=x;}}
   return o;}
-function temClaimEst(key){const A=temAudit(key);if(!A)return null;const o={src:'hasil pemeriksaan penandaan (sub kegiatan yang seluruh rekeningnya termasuk daftar rekening penandaan)',t:0,g:{},d:{},est:1};for(const a of A.subs){if(a.nOut)continue;o.t+=a.t;o.g[a.g]=(o.g[a.g]||0)+a.t;if(a.d)o.d[a.d]=(o.d[a.d]||0)+a.t;}return o;}
+function temClaimEst(key){const A=temAudit(key);if(!A)return null;const o={src:'hasil pemeriksaan penandaan (sub kegiatan bidang urusan yang seluruh rekeningnya termasuk daftar rekening penandaan, ditambah bagian rekening terhitung pada sub kegiatan berkode X.XX)',t:0,g:{},d:{},est:1,nW:0,vW:0};for(const a of A.subs){const v=a.wild?a.c:(a.nOut?0:a.t);if(!v)continue;if(a.wild){o.nW++;o.vW+=v;}o.t+=v;o.g[a.g]=(o.g[a.g]||0)+v;if(a.d)o.d[a.d]=(o.d[a.d]||0)+v;}return o;}
 const TEMPS={kemiskinan:{1:'Mengurangi beban pengeluaran masyarakat',2:'Meningkatkan pendapatan masyarakat',3:'Mengurangi jumlah kantong-kantong kemiskinan'},inflasi:{K1:'Keterjangkauan Harga',K2:'Ketersediaan Pasokan',K3:'Kelancaran Distribusi',K4:'Komunikasi Efektif'}};
 function temTbl(key){const o=temRef(key);if(!o)return null;const B=AG('5'),L=TEMLBL[key],inf=key==='inflasi',T=o.tot;const K=inf?null:KLAIM(key);const E=K||inf?null:temClaimEst(key);const KE=K||E;
   const R=[];const add=(u,v,f)=>R.push({u,v,f:f||{}});const dv=x=>KE?(x==null?(E?0:null):x):null;
@@ -3533,7 +3534,7 @@ async function pdfText(file){await needLib('pdf');const doc=await pdfjsLib.getDo
   for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();const L=[];
     for(const it of tc.items){if(!it.str||!it.str.trim())continue;const y=it.transform[5],x=it.transform[4];let l=L.find(l=>Math.abs(l.y-y)<3);if(!l)L.push(l={y,it:[]});l.it.push({x,s:it.str});}
     if(!L.length)emp.push(i);L.sort((a,b)=>b.y-a.y);pages.push(L.map(l=>l.it.sort((a,b)=>a.x-b.x).map(o=>o.s).join(' ').replace(/\s+/g,' ').trim()).join('\n'));}
-  return {text:pages.join('\n'),pages:doc.numPages,emp};}
+  return {text:pages.join('\n'),pages:doc.numPages,emp,pl:pages.map(x=>x.split('\n').length)};}
 async function docxText(file){await needLib('docx');const buf=await file.arrayBuffer();const r=await mammoth.extractRawText({arrayBuffer:buf});let tb='',nt=0;
   /* tabel Word dibaca per baris (sel dipisah " | ") agar label dan angka dalam satu baris tabel tetap berdampingan */
   try{const h=await mammoth.convertToHtml({arrayBuffer:buf});const d=new DOMParser().parseFromString(h.value||'','text/html');const T=[...d.querySelectorAll('table')];nt=T.length;tb=T.map(t=>[...t.rows].map(tr=>[...tr.cells].map(c=>c.textContent.replace(/\s+/g,' ').trim()).join(' | ')).join('\n')).join('\n\n');}catch(e){}
@@ -3548,9 +3549,9 @@ const SIPD_REKAP=[['pendidikan',/MANDATORY SPENDING (FUNGSI )?PENDIDIKAN/,/TOTAL
  ['pengawasan',/UNSUR PENGAWASAN/,/TOTAL ALOKASI MANDATORY SPENDING UNSUR PENGAWASAN[^0-9]{0,30}/],
  ['diklat',/(DIKLAT|PENGEMBANGAN KOMPETENSI|PENDIDIKAN DAN PELATIHAN)/,/TOTAL ALOKASI[^0-9]{0,140}/],
  ['em_opsenpkb',/OPSEN PAJAK KENDARAAN|OPSEN PKB/,/TOTAL (ALOKASI )?(PENGGUNAAN )?(HASIL PENERIMAAN )?OPSEN (PKB|PAJAK KENDARAAN BERMOTOR)[^0-9]{0,60}/i],
- ['em_pbjtl',/PBJT-TL|TENAGA LISTRIK/,/TOTAL ALOKASI PENGGUNAAN HASIL PENERIMAAN PBJT[^0-9]{0,40}/],
- ['em_rokok',/PAJAK ROKOK/,/TOTAL ALOKASI PENGGUNAAN HASIL PENERIMAAN (BAGI HASIL )?PAJAK ROKOK[^0-9]{0,30}/],
- ['em_pat',/PAJAK AIR TANAH|\bPAT\b/,/TOTAL ALOKASI PENGGUNAAN HASIL PENERIMAAN PAT[^0-9]{0,30}/],
+ ['em_pbjtl',/PBJT-TL|TENAGA LISTRIK/,/TOTAL ALOKASI PENGGUNAAN HASIL (PENERIMAAN )?PBJT[^0-9]{0,40}/i],
+ ['em_rokok',/PAJAK ROKOK/,/TOTAL ALOKASI PENGGUNAAN HASIL (PENERIMAAN )?(BAGI HASIL )?PAJAK ROKOK[^0-9]{0,30}/i],
+ ['em_pat',/PAJAK AIR TANAH|\bPAT\b/,/TOTAL ALOKASI PENGGUNAAN HASIL (PENERIMAAN )?(PAT|PAJAK AIR TANAH)[^0-9]{0,30}/i],
  ['tem_mbg',/MAKAN BERGIZI/,null],['tem_rumah',/3 JUTA RUMAH|TIGA JUTA RUMAH/,null],['tem_pangan',/KETAHANAN PANGAN/,null],['tem_stunting',/STUNTING/,null],['tem_kemiskinan',/KEMISKINAN/,null],['tem_inflasi',/INFLASI/,null]];
 function readRekap(T,name){const head=T.slice(0,600).toUpperCase();const F={};const notes=[];
   if(/PRODUK DALAM NEGERI/i.test(T)&&/TOTAL BELANJA BARANG DAN JASA/i.test(T)){const a=after(T,/TOTAL BELANJA DAERAH UNTUK PRODUK DALAM NEGERI/i),b=after(T,/TOTAL BELANJA BARANG DAN JASA/i);if(a)F.pdn=a;if(b)F.pdnBase=b;return {jenis:'Lampiran TKDN (belanja produk dalam negeri)',F};}
@@ -3562,7 +3563,7 @@ function readRekap(T,name){const head=T.slice(0,600).toUpperCase();const F={};co
   for(const [k,reT,reL] of SIPD_REKAP){if(!reT.test(t))continue;if(k==='em_rokok'&&!/TOTAL ALOKASI/i.test(T))return {jenis:'Rekapitulasi SIPD: pajak rokok',F,notes:['tidak ada total']};
     let v=null;if(reL)v=after(T,reL);if(v==null&&k==='em_opsenpkb')v=after(T,/TOTAL ALOKASI[^0-9]{0,140}/i);
     if(v==null){const du=after(T,/Total Dana Umum/i,80),dk=after(T,/Total Dana Khusus/i,80),db=after(T,/Total Sumber Dana Belum[^0-9]{0,30}/i,80);if(du||dk||db){const s=(mval(du)||0)+(mval(dk)||0)+(mval(db)||0);v=s.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});notes.push('jumlah dana umum + dana khusus');}}
-    if(k==='em_rokok'){const jv=after(T,/UNTUK PEMBAYARAN BPJS[^0-9]{0,20}/i);if(jv)F.em_rokokJkn=jv;}
+    if(k==='em_rokok'){const jv=after(T,/UNTUK PEMBAYARAN BPJS[^0-9]{0,20}/i)||after(T,/ALOKASI PEMBAYARAN BPJS( \(MINIMAL 37,5%\))?[^0-9]{0,20}/i);if(jv)F.em_rokokJkn=jv;}
     if(v!=null)F[k]=v;if(['pendidikan','bipp','pengawasan','diklat'].includes(k)){const bs=after(T,/TOTAL BELANJA DAERAH( DI ?LUAR BELANJA TRANSFER)?\s*\(Rp\.?\)/i);if(bs)F[k+'Base']=bs;}return {jenis:'Rekapitulasi SIPD: '+((t.match(/UNTUK ([A-Z0-9 \-()]+?) PEMERINTAH/)||[,''])[1]||k).toLowerCase().trim(),F,notes};}
   {const ti=(t.match(/(?:UNTUK|BELANJA|PENGGUNAAN)\s+([A-Z0-9 ,\-()/]+?)\s+PEMERINTAH (?:KABUPATEN|KOTA)/)||[,''])[1].toLowerCase().trim();const v=after(T,/TOTAL ALOKASI[^0-9]{0,160}/i)||after(T,/\bTOTAL\b[^0-9]{0,80}/i);return {jenis:'Rekapitulasi SIPD'+(ti?': '+ti:' (jenis lain)'),F,notes:v?['total '+v+' (dicatat sebagai pendukung)']:['dicatat sebagai pendukung'],info:1};}}
 function tglISO(s){const m=String(s).match(/(\d{1,2})\s*(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s*(\d{4})/i);if(!m)return null;const b=BLNI.indexOf(m[2].toLowerCase())+1;return `${m[3]}-${String(b).padStart(2,'0')}-${m[1].padStart(2,'0')}`;}
@@ -3604,7 +3605,7 @@ function docLabel(T){const h=T.slice(0,3000).toUpperCase().replace(/\s+/g,' ');
   if(/PERATURAN (BUPATI|WALI ?KOTA)/.test(h))return 'Peraturan Kepala Daerah (dicatat)';
   return 'Dokumen pendukung (dicatat)';}
 async function readDocFile(file){const d={id:FID++,name:file.name,kind:isPdf(file.name)?'PDF':'Word',size:file.size};
-  try{const r=isPdf(file.name)?await pdfText(file):await docxText(file);d.pages=r.pages;d.chars=r.text.replace(/\s/g,'').length;
+  try{const r=isPdf(file.name)?await pdfText(file):await docxText(file);d.pages=r.pages;d.pl=r.pl||null;d.chars=r.text.replace(/\s/g,'').length;
     if(d.chars<40||(d.pages>3&&d.chars<d.pages*60)){d.jenis='Hasil pindaian (gambar), teks tidak dapat dibaca';d.scan=true;}
     else if(readTkdSurat(r.text)){const x=readTkdSurat(r.text);d.jenis='Surat DJPK penyampaian Rancangan Alokasi TKD'+(x.ta?' TA '+x.ta:'');d.P={};if(x.no)d.P.tkdNo=x.no;if(x.tgl)d.P.tkdTgl=x.tgl;}
     else if(readBhp(r.text)){d.bhp=readBhp(r.text);d.jenis=`Proporsi dan estimasi DBH pajak provinsi untuk kab/kota TA ${d.bhp.ta||'?'} (${Object.keys(d.bhp.M).length} daerah)`;}
@@ -4182,13 +4183,13 @@ function temAudit(key){if(!TEMREF||!TEMREF[key]||!C)return null;const R=TEMREF[k
   for(const r of C.all){if(!r.kode.startsWith('5'))continue;const v=vR(r);if(!v)continue;const sc=subCode(r);const mm=temSubMap(R,sc);if(!mm)continue;const m=mm.m;const ok=!R.rek||R.rek.has(r.kode);
     const g=m[0],d=m[1];const k=(r.skpd||'')+'|'+sc;let a=M.get(k);if(!a)M.set(k,a={skpd:r.skpd||'',sc,sn:subN(r),g,d,wild:mm.wild,gl:L.g[g]||String(g),dl:L.d&&L.d[d]||d||'',t:0,c:0,n:0,nOut:0,out:new Map()});
     a.t+=v;a.n++;if(ok)a.c+=v;else{a.nOut++;const o=a.out.get(r.kode)||{kode:r.kode,ur:nm(r.kode)||r.ur||'',v:0,n:0};o.v+=v;o.n++;a.out.set(r.kode,o);}const rk=k+'|'+r.kode;let x=RW.get(rk);if(!x){RW.set(rk,x={a,kode:r.kode,ur:nm(r.kode)||r.ur||'',v:0,ok});rows.push(x);}x.v+=v;}
-  const subs=[...M.values()].map(a=>({...a,out:[...a.out.values()].sort((x,y)=>y.v-x.v),st:a.nOut?'TIDAK TERCLAIM':'TERCLAIM'})).sort((x,y)=>x.skpd.localeCompare(y.skpd)||x.sc.localeCompare(y.sc));
+  const subs=[...M.values()].map(a=>({...a,out:[...a.out.values()].sort((x,y)=>y.v-x.v),st:a.wild?(a.c?(a.nOut?'TERCLAIM (rekening terhitung, X.XX)':'TERCLAIM'):'TIDAK TERCLAIM'):a.nOut?'TIDAK TERCLAIM':'TERCLAIM'})).sort((x,y)=>x.skpd.localeCompare(y.skpd)||x.sc.localeCompare(y.sc));
   const sk=new Map();for(const a of subs){const s=sk.get(a.skpd)||{skpd:a.skpd,ns:0,t:0,nT:0,vT:0,nX:0,vX:0,c:0};s.ns++;s.t+=a.t;s.c+=a.c;if(a.nOut){s.nX++;s.vX+=a.t;}else{s.nT++;s.vT+=a.t;}sk.set(a.skpd,s);}
-  const T=subs.filter(a=>!a.nOut),X=subs.filter(a=>a.nOut);const rT=rows.filter(x=>!x.a.nOut).length;
-  return {key,subs,rows,skpd:[...sk.values()].sort((x,y)=>y.t-x.t),nT:T.length,vT:T.reduce((s,a)=>s+a.t,0),nX:X.length,vX:X.reduce((s,a)=>s+a.t,0),rT,rX:rows.length-rT,out:X.flatMap(a=>a.out.map(o=>({...o,skpd:a.skpd,sc:a.sc,sn:a.sn}))).sort((x,y)=>y.v-x.v)};}
+  const T=subs.filter(a=>a.st!=='TIDAK TERCLAIM'),X=subs.filter(a=>a.st==='TIDAK TERCLAIM');const rT=rows.filter(x=>x.a.wild?x.ok&&x.a.c:!x.a.nOut).length;
+  return {key,subs,rows,skpd:[...sk.values()].sort((x,y)=>y.t-x.t),nT:T.length,vT:T.reduce((s,a)=>s+(a.wild?a.c:a.t),0),nX:X.length,vX:X.reduce((s,a)=>s+a.t,0),rT,rX:rows.length-rT,out:X.flatMap(a=>a.out.map(o=>({...o,skpd:a.skpd,sc:a.sc,sn:a.sn}))).sort((x,y)=>y.v-x.v)};}
 function temAuditH(key){const A=temAudit(key);if(!A||!A.subs.length)return '';const nmT=key==='kemiskinan'?'kemiskinan ekstrem':'stunting';
   return `<div class="tiles" style="margin:6px 0 8px"><div class="tile"><span class="k">Sub kegiatan TERCLAIM</span><span class="v" style="color:var(--ok)">${fmt(A.nT)}</span><span class="s">Rp${fmt(A.vT)} · ${fmt(A.rT)} baris rekening</span></div><div class="tile"><span class="k">Sub kegiatan TIDAK TERCLAIM</span><span class="v" style="color:var(--bad)">${fmt(A.nX)}</span><span class="s">Rp${fmt(A.vX)} · ${fmt(A.rX)} baris rekening</span></div><div class="tile"><span class="k">Rekening di luar daftar</span><span class="v">${fmt(A.out.length)}</span><span class="s">Rp${fmt(A.out.reduce((s,o)=>s+o.v,0))}</span></div></div>
-  <p class="small muted" style="margin:0 0 6px">TERCLAIM bila seluruh rekening belanja dalam satu sub kegiatan pada SKPD yang sama termasuk daftar rekening penandaan (positive list) Lampiran Peraturan Menteri Dalam Negeri Nomor 14 Tahun 2025; satu rekening di luar daftar menjadikan seluruh sub kegiatan TIDAK TERCLAIM.</p>
+  <p class="small muted" style="margin:0 0 6px">TERCLAIM bila seluruh rekening belanja dalam satu sub kegiatan bidang urusan pada SKPD yang sama termasuk daftar rekening penandaan (positive list) Lampiran Peraturan Menteri Dalam Negeri Nomor 14 Tahun 2025; satu rekening di luar daftar menjadikan seluruh sub kegiatan TIDAK TERCLAIM. Sub kegiatan berkode X.XX (lintas bidang urusan, antara lain Pelayanan dan Penunjang Pelayanan BLUD, Penyusunan Dokumen Perencanaan Perangkat Daerah) dihitung sebatas rekening terhitung, dengan kelompok intervensi menurut bidang urusan SKPD.</p>
   <details><summary><b>Rekap per SKPD</b> (${A.skpd.length} SKPD)</summary><div class="tw"><table><thead><tr><th>SKPD</th><th class="num">Sub kegiatan</th><th class="num">Pagu bertanda (Rp)</th><th class="num">TERCLAIM</th><th class="num">Pagu TERCLAIM (Rp)</th><th class="num">TIDAK TERCLAIM</th><th class="num">Pagu TIDAK TERCLAIM (Rp)</th></tr></thead><tbody>${A.skpd.map(s=>`<tr><td class="small">${esc(s.skpd)}</td><td class="num">${s.ns}</td><td class="num">${fmt(s.t)}</td><td class="num">${s.nT}</td><td class="num">${fmt(s.vT)}</td><td class="num">${s.nX}</td><td class="num">${fmt(s.vX)}</td></tr>`).join('')}</tbody></table></div></details>
   <details><summary><b>Rekening di luar daftar</b> penyebab TIDAK TERCLAIM (${A.out.length} baris, 100 terbesar)</summary><div class="tw"><table><thead><tr><th>SKPD</th><th>Sub kegiatan</th><th>Kode rekening</th><th>Uraian</th><th class="num">Pagu (Rp)</th><th></th></tr></thead><tbody>${A.out.slice(0,100).map(o=>`<tr><td class="small">${esc(o.skpd)}</td><td class="small"><span class="mono">${esc(o.sc)}</span> ${esc(o.sn)}</td><td class="mono">${esc(o.kode)}</td><td class="small">${esc(o.ur)}</td><td class="num">${fmt(o.v)}</td><td>${tlBtn({k:o.kode,s:o.skpd})}</td></tr>`).join('')}</tbody></table></div><p class="note">Daftar lengkap ada di kertas kerja (sheet Tematik Rekening Luar List dan Tematik Audit Sub Kegiatan).</p></details>`;}
 const TEMTT={kemiskinan:'Optimalisasi Pelaksanaan Pengentasan Kemiskinan dan Penghapusan Kemiskinan Ekstrem',stunting:'Pencegahan dan Percepatan Penurunan Stunting',inflasi:'Pengendalian Inflasi'};
@@ -4197,14 +4198,26 @@ function temTblSheets(wb){const bd={top:{style:'thin'},bottom:{style:'thin'},lef
     ws.addRow([TEMTT[key]]).font={bold:true,size:12};ws.addRow([`${di.daerah||''} -- Tahun Anggaran ${di.ta||''}`]);ws.addRow([]);
     const H=a=>{const r=ws.addRow(a);r.font={bold:true};r.eachCell(c=>{c.border=bd;c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE2EFDA'}};c.alignment={horizontal:'center'};});};
     H(['Uraian','Nilai',...(Z.est?['','Keterangan']:[])]);
-    for(const x of Z.R){const r=ws.addRow([x.u,x.v==null?'belum tersedia':x.f.p?x.v:Math.round(x.v*100)/100,...(Z.est?['',x.f.c?'perkiraan: claim dari sub kegiatan berstatus TERCLAIM':'']:[])]);r.getCell(2).numFmt=x.f.p?'0.00%':'#,##0.00';if(x.f.b)r.font={bold:true};r.getCell(1).border=bd;r.getCell(2).border=bd;if(Z.est&&x.f.c)r.getCell(2).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF2CC'}};}
+    for(const x of Z.R){const r=ws.addRow([x.u,x.v==null?'belum tersedia':x.f.p?x.v:Math.round(x.v*100)/100,...(Z.est?['',x.f.c?'perkiraan: sub kegiatan TERCLAIM dan rekening terhitung sub kegiatan X.XX':'']:[])]);r.getCell(2).numFmt=x.f.p?'0.00%':'#,##0.00';if(x.f.b)r.font={bold:true};r.getCell(1).border=bd;r.getCell(2).border=bd;if(Z.est&&x.f.c)r.getCell(2).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF2CC'}};}
     if(Z.ps){ws.addRow([]);ws.addRow(['Total Alokasi per Strategi']).font={bold:true};H(['Strategi','Total Alokasi (Rp.)','Persentase (%)']);
       for(const x of Z.ps){const r=ws.addRow([x.u,Math.round(x.v*100)/100,Math.round(x.p*1e6)/1e4]);r.getCell(2).numFmt='#,##0.00';r.getCell(3).numFmt='0.00';[1,2,3].forEach(i=>r.getCell(i).border=bd);}
-      ws.addRow([]);ws.addRow([key==='inflasi'?'Persentase per strategi terhadap total alokasi pengendalian inflasi.':'Persentase per strategi terhadap total alokasi yang di-claim.'+(Z.est?' Claim belum tersedia dari SIPD RI; dipakai perkiraan dari sub kegiatan berstatus TERCLAIM.':'')]).font={italic:true,size:9};}}}
+      ws.addRow([]);ws.addRow([key==='inflasi'?'Persentase per strategi terhadap total alokasi pengendalian inflasi.':'Persentase per strategi terhadap total alokasi yang di-claim.'+(Z.est?' Claim belum tersedia dari SIPD RI; dipakai perkiraan dari sub kegiatan berstatus TERCLAIM dan rekening terhitung sub kegiatan X.XX.':'')]).font={italic:true,size:9};}}}
 function temTblH(key){const Z=temTbl(key);if(!Z)return '';const v=x=>x.v==null?'<span class="muted">belum tersedia</span>':x.f.p?pct(x.v):fmt(Math.round(x.v*100)/100);const e=x=>Z.est&&x.f.c?' style="background:var(--warn-soft)"':'';
-  return `<div class="dc" style="min-width:0"><p style="margin:0 0 4px"><b>${TEMTT[key]}</b></p><div class="tw"><table><thead><tr><th>Uraian</th><th class="num">Nilai</th></tr></thead><tbody>${Z.R.map(x=>`<tr${x.f.b?' style="font-weight:bold"':''}><td class="small">${x.u}</td><td class="num"${e(x)}>${v(x)}</td></tr>`).join('')}</tbody></table></div>${Z.ps?`<p class="small" style="margin:6px 0 2px"><b>Total Alokasi per Strategi</b></p><div class="tw"><table><thead><tr><th>Strategi</th><th class="num">Total Alokasi (Rp.)</th><th class="num">Persentase (%)</th></tr></thead><tbody>${Z.ps.map(x=>`<tr><td class="small">${x.u}</td><td class="num"${Z.est?' style="background:var(--warn-soft)"':''}>${fmt(x.v)}</td><td class="num">${(x.p*100).toFixed(2).replace('.',',')}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`;}
+  return `<div class="dc" style="min-width:0"><p style="margin:0 0 4px"><b>${TEMTT[key]}</b></p><div class="tw"><table><thead><tr><th>Uraian</th><th class="num">Nilai</th></tr></thead><tbody>${Z.R.map(x=>`<tr${x.f.b?' style="font-weight:bold"':''}><td class="small">${x.u}</td><td class="num"${e(x)}>${v(x)}</td></tr>`).join('')}</tbody></table></div>${Z.ps?`<p class="small" style="margin:6px 0 2px"><b>Total Alokasi per Strategi</b></p><div class="tw"><table><thead><tr><th>Strategi</th><th class="num">Total Alokasi (Rp.)</th><th class="num">Persentase (%)</th></tr></thead><tbody>${Z.ps.map(x=>`<tr><td class="small">${x.u}</td><td class="num"${Z.est?' style="background:var(--warn-soft)"':''}>${fmt(x.v)}</td><td class="num">${(x.p*100).toFixed(2).replace('.',',')}</td></tr>`).join('')}</tbody></table></div>`:''}${temPolaH(key)}</div>`;}
+/* Pola pembentuk angka claim dan uji kelompok intervensi klaim Pemda terhadap daftar Lampiran */
+function temPola(key){if(key==='inflasi'||!TEMREF||!TEMREF[key])return null;const A=temAudit(key);if(!A)return null;const L=TEMLBL[key];
+  const full=A.subs.filter(a=>!a.wild&&!a.nOut),wl=A.subs.filter(a=>a.wild&&a.c),part=A.subs.filter(a=>!a.wild&&a.nOut);
+  const o={nF:full.length,vF:full.reduce((s,a)=>s+a.t,0),nW:wl.length,vW:wl.reduce((s,a)=>s+a.c,0),nP:part.length,vP:part.reduce((s,a)=>s+a.t,0),vPc:part.reduce((s,a)=>s+a.c,0),grp:[]};
+  const K=KLAIM(key);if(K&&K.src){const E=temClaimEst(key);const ks=new Set([...Object.keys(K.g),...Object.keys(E?E.g:{})]);
+    for(const g of ks){const a=K.g[g]||0,b=E&&E.g[g]||0;if(Math.abs(a-b)>=1)o.grp.push({g,gl:L.g[g]||String(g),k:a,e:b});}
+    o.kt=K.t;o.et=E?E.t:0;}
+  return o;}
+function temPolaH(key){const P=temPola(key);if(!P)return '';const gl=TEMLBL[key];
+  let h=`<p class="small muted" style="margin:6px 0 0">Pembentuk angka claim menurut daftar Lampiran: ${fmt(P.nF)} sub kegiatan bidang urusan TERCLAIM penuh Rp${fmt(P.vF)}${P.nW?`, ${fmt(P.nW)} sub kegiatan X.XX sebatas rekening terhitung Rp${fmt(P.vW)}`:''}. Tidak dihitung: ${fmt(P.nP)} sub kegiatan bidang urusan yang memuat rekening di luar daftar (pagu Rp${fmt(P.vP)}, di antaranya rekening terhitung Rp${fmt(P.vPc)}).</p>`;
+  if(P.grp.length)h+=`<p class="small" style="margin:4px 0 0;background:var(--warn-soft);padding:4px 6px">Pengelompokan claim Pemda berbeda dengan daftar Lampiran Peraturan Menteri Dalam Negeri Nomor 14 Tahun 2025: ${P.grp.map(x=>`${esc(x.gl)} Pemda Rp${fmt(x.k)}, menurut daftar Rp${fmt(x.e)}`).join('; ')}. Total claim Pemda Rp${fmt(P.kt)}, perkiraan menurut daftar Rp${fmt(P.et)}. Perlu dikonfirmasi kepada Pemda sebelum angka dimuat dalam SK.</p>`;
+  return h;}
 function temTblAllH(){if(!TEMREF)return '';const Z=temTbl('kemiskinan');const est=Z&&Z.est;
-  return `<p style="margin:10px 0 4px"><b>Tabel tematik format SK</b> <span class="small muted">(susunan sama dengan tabel SK dan kertas kerja)</span></p>${est?`<p class="small" style="margin:0 0 6px">Data claim SIPD RI (Rekap_Ver9) belum tersedia. Sel berwarna kuning adalah perkiraan claim dari sub kegiatan berstatus TERCLAIM (seluruh rekening belanja pada SKPD dan sub kegiatan tersebut termasuk daftar rekening penandaan).</p>`:''}<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px">${['kemiskinan','stunting','inflasi'].map(temTblH).join('')}</div>`;}
+  return `<p style="margin:10px 0 4px"><b>Tabel tematik format SK</b> <span class="small muted">(susunan sama dengan tabel SK dan kertas kerja)</span></p>${est?`<p class="small" style="margin:0 0 6px">Data claim SIPD RI (Rekap_Ver9) belum tersedia. Sel berwarna kuning adalah perkiraan claim: sub kegiatan bidang urusan berstatus TERCLAIM (seluruh rekening belanja pada SKPD dan sub kegiatan tersebut termasuk daftar rekening penandaan) ditambah rekening terhitung pada sub kegiatan berkode X.XX.</p>`:''}<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px">${['kemiskinan','stunting','inflasi'].map(temTblH).join('')}</div>`;}
 function temSheets(wb){const bd={top:{style:'thin'},bottom:{style:'thin'},left:{style:'thin'},right:{style:'thin'}};const hd=r=>{r.font={bold:true};r.eachCell(c=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE2EFDA'}};c.border=bd;c.alignment={wrapText:true,vertical:'middle'};});};const row=(ws,a,nf)=>{const r=ws.addRow(a);(nf||[]).forEach(i=>r.getCell(i).numFmt='#,##0');r.alignment={wrapText:true,vertical:'top'};r.eachCell(c=>c.border=bd);return r;};
   const AA=['kemiskinan','stunting'].map(temAudit).filter(a=>a&&a.subs.length);if(!AA.length)return;const TN={kemiskinan:'Kemiskinan Ekstrem',stunting:'Stunting (PPPS)'};const B=V(C.aggAll,'5');
   {const ws=wb.addWorksheet('Tematik Ringkasan');ws.columns=[{width:46},{width:22},{width:22}];ws.addRow(['Ringkasan pemeriksaan penandaan tematik (daftar sub kegiatan dan positive list Lampiran Peraturan Menteri Dalam Negeri Nomor 14 Tahun 2025)']).font={bold:true};
@@ -5225,7 +5238,7 @@ function kkFront(wb,o){const {di,X,body,J,FN}=o;const nT=X.list.length;const all
     const m=t.match(/^Tabel\s+(\d+)/);if(m&&(el.classList.contains('tcap')||t.length<200)){if(!grp[m[1]])grp[m[1]]={h2,h3};continue;}
     if(/^H[34]$/.test(el.tagName)&&/^[A-Z]\.\s+\S/.test(t)&&t.length<600)h3=t.replace(/:$/,'');}}catch(e){}
   /* sheet pendukung ditempatkan langsung setelah tabel SK yang didukungnya */
-  const SUP=[[/^Belanja Sumber TKD$/,/pendapatan transfer/i],[/^Tabel Kemiskinan/,/kemiskinan/i],[/^Tabel Stunting/,/stunting/i],[/^Tabel Pengendalian Inflasi$|^Tematik |^DB (Sub Kegiatan Tematik|Positive List)/,/inflasi/i],[/^Nomenklatur Sub Kegiatan$/,/jumlah program/i],[/^Verifikasi ADD$/,/alokasi dana desa.*informasi/i],[/^Gaji dan Tunjangan PPPK$/,/belanja pegawai/i],[/^Konsistensi Sub Kegiatan$/,/konsistensi sub kegiatan/i],[/^Ringkasan Korelasi|^Korelasi$|^1 Sub 1 Rek$/,/korelasi/i]];
+  const SUP=[[/^Belanja Sumber TKD$/,/pendapatan transfer/i],[/^Tabel Kemiskinan/,/kemiskinan/i],[/^Tabel Stunting/,/stunting/i],[/^Tabel Pengendalian Inflasi$|^Tematik |^DB (Sub Kegiatan Tematik|Positive List)/,/inflasi/i],[/^Nomenklatur Sub Kegiatan$/,/jumlah program/i],[/^Verifikasi ADD$/,/alokasi dana desa.*informasi/i],[/^Gaji dan Tunjangan PPPK$/,/belanja pegawai/i],[/^Konsistensi Sub Kegiatan$/,/konsistensi sub kegiatan/i],[/^Ringkasan Korelasi|^Korelasi$|^1 Sub 1 Rek$/,/korelasi/i],[/^Perhitungan KKD$/,/jaminan kesehatan dprd/i]];
   const anc=new Map(),tail=[];for(const w of extra){let ix=-1;for(const [a,b] of SUP)if(a.test(w.name)){ix=X.list.findIndex(t=>b.test(t.title||''));break;}if(ix>=0){(anc.get(ix)||anc.set(ix,[]).get(ix)).push(w);w.ancN=X.list[ix].n;}else tail.push(w);}
   const TL=['Temuan','Bukti Temuan','Perhitungan Indikator','Uji Mutu','Kebutuhan Data'];tail.sort((a,b)=>{const x=TL.indexOf(a.name),y=TL.indexOf(b.name);return (x<0?99:x)-(y<0?99:y);});
   /* Cover */
@@ -5394,7 +5407,7 @@ function bkSheet(wb){const W=workItems().filter(w=>w.kat==='Indikasi temuan'||w.
   for(const w of W){const o=bkOf(w)||{rows:[],calc:[]};const r=wkRef(w);no++;ws.addRow([]);
    const hr=ws.addRow([no,`${w.id}. ${w.masalah}`]);ws.mergeCells(hr.number,2,hr.number,10);hr.eachCell(c=>{c.font={name:FN,size:9,bold:true};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:o.perk?'FFFFFF00':'FFE2EFDA'}};c.border=B4;c.alignment={wrapText:true,vertical:'top'};});
    const kv=(k,v,num)=>{const x=ws.addRow(['',k,v]);ws.mergeCells(x.number,3,x.number,10);if(num)x.getCell(3).numFmt='#,##0;(#,##0)';x.eachCell(c=>{c.font={name:FN,size:9};c.alignment={wrapText:true,vertical:'top'};});x.getCell(2).font={name:FN,size:9,bold:true};return x;};
-   try{const e=evGrade(w);kv('Kekuatan bukti',e.g+(e.kur.length?'. Perlu dilengkapi: '+e.kur.join('; ')+'.':'. Data resmi, kutipan pasal, dan baris data sumber tersedia.'));kv('Antisipasi tanggapan Pemda',e.ant);}catch(x){}
+   try{const e=evGrade(w);kv('Kekuatan bukti',e.g+(e.kur.length?'. Perlu dilengkapi: '+e.kur.join('; ')+'.':'. Data resmi, kutipan pasal, dan baris data sumber tersedia.'));kv('Antisipasi tanggapan Pemda',e.ant);if(typeof trTxt==='function')kv('Ketertelusuran dokumen sumber',trTxt(e.tr));}catch(x){}
    kv('Status data',o.perk?'Perkiraan; belum dipakai sebagai dasar koreksi sebelum dikonfirmasi':'Lengkap');
    if(w.nilai!=null)kv('Nilai (Rp)',Math.round(w.nilai),1);
    for(const [k,v] of o.calc)kv(k,v==null?'belum ada':typeof v==='number'?Math.round(v):String(v),typeof v==='number');
@@ -5445,7 +5458,7 @@ pdfText=async function(file,opt={}){await needLib('pdf');const doc=await pdfjsLi
     const lines=keep.map(pdfLineTxt).filter(Boolean);pages.push(lines.join('\n'));const nums=(lines.join(' ').match(PM_ANY)||[]).length;
     Object.assign(x.pp,{lines:lines.length,chars:lines.join('').replace(/\s/g,'').length,nums,rep:rm});x.keep=keep;}
   const pp=P.map(x=>x.pp);const store=P.slice(0,80).map(x=>({cols:pdfCols(x.keep),L:x.keep.map(l=>({it:l.it.map(o=>({x:o.x,s:o.s,cf:o.cf})),cf:l.cf}))}));
-  return {text:pages.join('\n'),pages:N,emp:emp.filter(i=>pp[i-1].src!=='ocr'),pp,store,ocrN,ocrErr,rep:rep.size};};
+  return {text:pages.join('\n'),pages:N,emp:emp.filter(i=>pp[i-1].src!=='ocr'),pp,store,ocrN,ocrErr,rep:rep.size,pl:pages.map(x=>String(x).split('\n').length)};};
 {const _rd=readDocFile;readDocFile=async function(file){if(!isPdf(file.name))return _rd.apply(this,arguments);let R=null;const _pt=pdfText;
    pdfText=async f=>{R=await _pt(f,{prog:(i,n)=>toast(`OCR ${file.name}: halaman ${i} dari ${n}. Dibaca di peramban, tidak dikirim ke luar.`)});return R;};
    let d;try{d=await _rd.apply(this,arguments);}finally{pdfText=_pt;}
@@ -5927,6 +5940,173 @@ function hdSK(head){const ta=dsInfo().ta;const kode=/^kode$/i.test(head[0])&&/^u
 {const m0=mkX;mkX=function(){const X=m0.apply(this,arguments);const T0=X.T;X.T=(title,head,rows,o)=>{try{if(jenis()==='murni'&&Array.isArray(head)&&head.length&&head.every(h=>typeof h==='string'))head=hdSK(head);}catch(e){}return T0(title,head,rows,o);};return X;};}
 /* nama sheet kertas kerja: singkatan agar tabel sejenis dapat dibedakan pada batas 31 karakter */
 {const s0=sheetName;sheetName=function(t,J,used){const T={...t,title:String(t.title||'').replace(/Belanja Jaminan Kesehatan/i,'JKN').replace(/Belanja Jaminan Kecelakaan dan Jaminan Kematian/i,'JKK JKM').replace(/Belanja Bantuan Sosial/i,'Bansos').replace(/^Belanja Modal /i,'BM ').replace(/Belum Mencerminkan Penerima( Secara Lengkap)?/i,'Belum Lengkap').replace(/Standar Pelayanan Minimal/i,'SPM')};return s0.call(this,T,J,used);};}
+
+/* 45. v86: laporan SIPD versi Excel dibaca sama seperti versi PDF.
+   (a) Lampiran Tematik penggunaan hasil pajak, Rekapitulasi Mandatory Spending, Rekapitulasi tematik, TKDN (Excel) -> angka resmi panel SIPD.
+   (b) Rekap 8 "REKAP STANDAR PELAYANAN MINIMAL" (Excel) -> penandaan SPM per sub kegiatan (Kode SPM, SPM, Layanan, Kode Sub Kegiatan, Perangkat Daerah, Pagu Validasi). */
+const XR_TOP=/REKAPITULASI BELANJA PEMERINTAH DAERAH|PENGGUNAAN HASIL PENERIMAAN|LAMPIRAN TEMATIK|MANDATORY SPENDING|PRODUK DALAM NEGERI/;
+function xlLines(f,sh){const T=sh.txt||[],R=sh.raw||T;const fm=x=>typeof x==='number'?x.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2}):String(x??'').trim();
+  return T.map((row,i)=>(row||[]).map((x,j)=>fm(typeof (R[i]||[])[j]==='number'?R[i][j]:x)).filter(Boolean).join(' ')).join('\n');}
+function spm8File(f){if(!f.sheets)return null;for(const sh of Object.values(f.sheets)){const T=sh.txt||[];const top=T.slice(0,4).map(x=>(x||[]).join(' ')).join(' ').toUpperCase();if(!/REKAP STANDAR PELAYANAN MINIMAL/.test(top))continue;
+  let h=-1;for(let i=0;i<Math.min(15,T.length);i++){const r=(T[i]||[]).map(x=>norm(String(x??'')));if(r.includes('kode sub kegiatan')&&r.some(x=>x==='spm')){h=i;break;}}if(h<0)continue;
+  const H=(T[h]||[]).map(x=>norm(String(x??'')));const ix=re=>H.findIndex(x=>re.test(x));const iS=ix(/^spm$/),iL=ix(/^layanan$|^nama layanan/),iSc=ix(/^kode sub kegiatan$/),iSn=ix(/^sub kegiatan$/),iO=ix(/^perangkat daerah$/),iP=ix(/pagu/);
+  const R=sh.raw||T;const L=[],P=new Map();let n=0;
+  for(let i=h+1;i<T.length;i++){const t=T[i]||[];const g=j=>j>=0?String(t[j]??'').trim():'';const sc=g(iSc),spm=g(iS);if(!sc||!spm)continue;n++;const opd=g(iO).replace(/^[\d.]+\s+/,'');
+    L.push({sub:sc,subn:norm(g(iSn)),opd:norm(opd),tag:'SPM='+spm+(g(iL)?'|'+g(iL):'')});const v=+((R[i]||[])[iP])||mval(g(iP))||0;const k=spm+'|'+sc;if(!P.has(k))P.set(k,{spm,sc,sn:g(iSn),opd,v});}
+  const ta=(top.match(/TAHUN ANGGARAN\s*(20\d\d)/)||[])[1]||'',dae=((top.match(/PEMERINTAH\s+((?:KABUPATEN|KOTA)\s+[A-Z ]+?)\s+TAHUN/)||[])[1]||'').trim();
+  return {L,P:[...P.values()],n,ta,daerah:dae?dae.replace(/\b\w+/g,w=>w[0]+w.slice(1).toLowerCase()):''};}return null;}
+FSTATE.push('spm8','xrek');
+const _proc86=processFile;processFile=function(f){try{
+  const s8=spm8File(f);if(s8&&s8.n){f.spm8=s8;f.tags=s8.L;f.tahun=s8.ta||f.tahun;if(s8.daerah&&!f.daerah)f.daerah=s8.daerah;f.stats={read:s8.n,used:0,parents:0,skipped:0,zero:0,depth:0,tagRows:s8.n};return {rows:[],parentNames:{},leafNames:{}};}f.spm8=null;
+  if(f.sheets)for(const sh of Object.values(f.sheets)){const top=(sh.txt||[]).slice(0,8).map(x=>(x||[]).join(' ')).join(' ').toUpperCase().replace(/\s+/g,' ');if(!XR_TOP.test(top)||/RINGKASAN/.test(top))continue;
+    const text=xlLines(f,sh).toUpperCase();const k=readRekap(text,f.name);if(!k)continue;
+    f.xrek={jenis:k.jenis,F:k.F||{},notes:k.notes||[],info:!!(k.info||!Object.keys(k.F||{}).length)};f.tags=null;f.stats={read:Object.keys(k.F||{}).length,used:0,parents:0,skipped:0,zero:0,depth:0};
+    /* dicatat sebagai dokumen agar angka resminya masuk ke panel Angka SIPD RI dan Kebutuhan data, sama seperti versi PDF */
+    S.docs=S.docs||[];if(!S.docs.some(d=>d.name===f.name)){const d={id:FID++,name:f.name,kind:'Excel',jenis:k.jenis,F:k.F||{},notes:k.notes||[],info:f.xrek.info,text:text.slice(0,200000),fromXl:1};try{applyDoc(d);}catch(e){}S.docs.push(d);}
+    return {rows:[],parentNames:{},leafNames:{}};}
+  f.xrek=null;}catch(e){console.warn('xlrekap',e);}return _proc86.apply(this,arguments);};
+const _fr86=fileReport;fileReport=function(f){const o=_fr86.apply(this,arguments);try{
+  if(f.spm8){o.kind='Rekap 8 SIPD: penandaan Standar Pelayanan Minimal';o.st='ok';o.warn=[];o.isi=[`${f.spm8.n} baris, ${new Set(f.spm8.P.map(x=>x.sc)).size} sub kegiatan bertanda SPM; pagu validasi ${fmtS(spm8Tot(f.spm8))} (sub kegiatan yang tercantum di lebih dari satu layanan dihitung sekali per bidang)`];o.pakai=['Penandaan SPM pada kartu Beranda dan tabel SPM enam bidang (melekat ke rincian Rekap 17 menurut kode sub kegiatan)'];}
+  if(f.xrek){o.kind='Laporan SIPD (Excel): '+esc(f.xrek.jenis.replace(/^Rekapitulasi SIPD: /,''));o.st=Object.keys(f.xrek.F).length?'ok':'info';o.warn=[];const F=Object.entries(f.xrek.F);o.isi=F.length?[F.map(([k,v])=>`${SIPD_LBL[k]||k}: ${v}`).join('; ')]:['tidak memuat angka total yang dipakai'];o.pakai=F.length?['Angka resmi SIPD RI pada uji belanja wajib, penggunaan pajak, dan tematik (sama seperti versi PDF)']:['Dicatat sebagai pendukung'];}}catch(e){}return o;};
+function spm8Tot(s){const seen=new Set();let t=0;for(const x of s.P){const b=x.spm+'|'+x.sc;if(seen.has(b))continue;seen.add(b);t+=x.v||0;}return t;}
+function spm8For(){const di=dsInfo();const F=S.files.filter(f=>f.enabled&&f.spm8&&(!f.spm8.ta||String(f.spm8.ta)===String(di.ta))&&(!f.spm8.daerah||norm(f.spm8.daerah)===norm(di.daerah)));return F.length?F[F.length-1].spm8:null;}
+/* kebutuhan data: penandaan SPM dianggap ada bila Rekap 8 terbaca; laporan boleh Excel atau PDF */
+{const k0=kelengkapan;kelengkapan=function(){const L=k0.apply(this,arguments);try{const s8=spm8For();for(const x of L){if(/^Penandaan SPM/.test(x.item)&&!x.ok&&s8){x.ok=true;x.cara='Rekap 8 SIPD (Rekap Standar Pelayanan Minimal) terbaca';}
+  x.cara=String(x.cara||'').replace(/Unggah PDF laporan tersebut dari SIPD/g,'Unggah laporan tersebut dari SIPD (Excel atau PDF)').replace(/Unggah PDF laporan SIPD/g,'Unggah laporan SIPD (Excel atau PDF)').replace(/\.pdf"/g,'"');}}catch(e){}return L;};}
+
+/* 46. v86: peta pemakaian berkas. Setiap berkas diberi satu status yang tegas beserta alasannya:
+   dihitung penuh, dihitung sebagian, tidak dihitung (ganda), pendukung (tidak dijumlahkan), daerah/TA lain, nonaktif, tidak dikenali. */
+function usageMap(){const out=[];if(!S.files)return out;let other=new Map();try{for(const x of fileOther())other.set(x.n,x.ds);}catch(e){}
+  const by=new Map();for(const r of S.rows){if(r._adj||r._f==null)continue;let e=by.get(r._f);if(!e)by.set(r._f,e={n:0,ds:new Set(),a:{}});e.n++;e.ds.add(r.ds);const c=r.kode[0];e.a[c]=(e.a[c]||0)+(r.perubahan||r.murni||r.realisasi||0);}
+  const AK={'4':'pendapatan','5':'belanja','6':'pembiayaan'};
+  for(const f of S.files){if(f.sample)continue;const u=by.get(f.id);let rep={};try{rep=fileReport(f)||{};}catch(e){}const kind=String(rep.kind||'').replace(/<[^>]+>/g,'');
+    const D=f.dup||[];const idt=D.find(d=>d.t==='identik'),tmp=D.filter(d=>d.t==='tumpang'),brs=D.filter(d=>d.t==='baris'),seb=D.filter(d=>d.t==='sebagian');
+    const supp=FSTATE.some(k=>f[k])&&!(u&&u.n);let st,why='',cls='ok';
+    if(f.err){st='Gagal dibaca';why=f.err;cls='bad';}
+    else if(other.has(f.name)){st='Tidak dihitung: daerah/TA lain';why=`Berkas untuk ${other.get(f.name)}; pekerjaan aktif ${S.ds}.`;cls='muted';}
+    else if(!f.enabled){st='Tidak dipakai';why=f.pseudoOff?'Tabel dari PDF Lampiran I dinonaktifkan karena Rekap SIPD sudah ada; Lampiran I tetap menjadi dasar total.':'Dinonaktifkan evaluator.';cls='muted';}
+    else if(idt){st='Tidak dihitung: berkas ganda';why=idt.msg;cls='bad';}
+    else if(supp){st='Pendukung (tidak dijumlahkan)';why=kind||'Berkas pendukung analisis';cls='info';}
+    else if(u&&u.n){const part=tmp.length||brs.length;st=part?'Dihitung sebagian':'Dihitung penuh';why=part?[...tmp,...brs].map(d=>d.msg).join(' '):(f.pseudo?'Tabel sementara dari PDF Lampiran I (Rekap SIPD belum ada).':'Seluruh baris dihitung; tidak ada isi yang sama dengan berkas lain.');cls=part?'warn':'ok';
+      if(seb.length)why+=' Perlu dicek: '+seb.map(d=>d.msg).join(' ');}
+    else if(tmp.length){st='Tidak dihitung: isi sudah ada di berkas lain';why=tmp.map(d=>d.msg).join(' ');cls='bad';}
+    else if(rep.st==='bad'){st='Tidak dikenali';why=(rep.isi||[]).join(' ').replace(/<[^>]+>/g,'')||'Format berkas tidak dikenali.';cls='bad';}
+    else{st='Tidak menghasilkan angka';why=kind||'Tidak ada baris bernilai';cls='muted';}
+    const nil=u&&u.n?Object.keys(u.a).filter(k=>AK[k]&&u.a[k]).sort().map(k=>`${AK[k]} ${fmtS(u.a[k])}`).join(' · '):'';
+    out.push({f,st,why,cls,nil,kind,n:u?u.n:0});}
+  const O={'Dihitung penuh':0,'Dihitung sebagian':1,'Pendukung (tidak dijumlahkan)':2};out.sort((a,b)=>(O[a.st]??3)-(O[b.st]??3));return out;}
+function usageH(){const U=usageMap();if(!U.length)return '';const cnt=k=>U.filter(x=>x.st.startsWith(k)).length;const ng=U.filter(x=>/ganda|berkas lain/.test(x.st)).length;
+  const col={ok:'var(--ok)',warn:'var(--warn)',bad:'var(--bad)',info:'var(--fg,inherit)',muted:'var(--muted,#667)'};
+  return `<details class="note" style="margin:0 0 10px;border-left:3px solid var(--${ng?'warn':'ok'})" open><summary><b>Peta pemakaian berkas</b> (${esc(S.ds||'')}): ${cnt('Dihitung penuh')} dihitung penuh, ${cnt('Dihitung sebagian')} dihitung sebagian, ${ng} tidak dihitung karena ganda, ${cnt('Pendukung')} pendukung${U.filter(x=>/lain|dikenali|Gagal|Tidak dipakai|Tidak menghasilkan/.test(x.st)).length?`, ${U.filter(x=>/lain|dikenali|Gagal|Tidak dipakai|Tidak menghasilkan/.test(x.st)).length} lainnya`:''}.</summary>
+  <p class="small muted" style="margin:6px 0">Angka APBD hanya berasal dari berkas berstatus <b>dihitung</b>. Berkas yang isinya sama (seluruhnya atau per kode rekening) dengan berkas yang lebih rinci tidak dijumlahkan lagi; berkas pendukung dipakai untuk analisis tertentu tanpa ditambahkan ke total.</p>
+  <div class="tw"><table class="small"><thead><tr><th>Berkas</th><th>Status</th><th>Nilai yang dihitung</th><th>Alasan</th></tr></thead><tbody>${U.map(x=>`<tr><td>${esc(x.f.name)}</td><td style="color:${col[x.cls]};font-weight:600;white-space:nowrap">${esc(x.st)}</td><td>${esc(x.nil||'-')}</td><td>${esc(x.why).slice(0,600)}</td></tr>`).join('')}</tbody></table></div></details>`;}
+{const r0=readRepH;readRepH=function(){let h='';try{h=usageH();}catch(e){console.warn('usage',e);}return h+r0.apply(this,arguments);};}
+/* ringkasan kebutuhan data: bedakan berkas yang benar-benar dikeluarkan dari catatan informasi */
+{const k0=kelengkapanH;kelengkapanH=function(){const h=k0.apply(this,arguments);try{const U=usageMap();const ng=U.filter(x=>/ganda|berkas lain/.test(x.st)).length,np=U.filter(x=>x.st==='Dihitung sebagian').length;
+  return h.replace(/(\d+) catatan data ganda/,()=>ng||np?`${ng} berkas tidak dihitung karena ganda${np?`, ${np} dihitung sebagian`:''}`:'catatan data ganda bersifat informasi');}catch(e){return h;}};}
+
+/* 47. v86: berkas yang tahun anggarannya tidak terbaca ("tahun ?") mengikuti satu-satunya TA yang ada untuk daerah yang sama,
+   lalu ikut disaring ganda bersama berkas lain; tidak lagi membentuk daerah·TA tersendiri. */
+{const rb=rebuild;let busy=false;rebuild=function(){const r=rb.apply(this,arguments);if(busy)return r;try{const dss=datasets();const q=dss.filter(d=>/ · tahun \?$/.test(d));let ch=false;
+  for(const d of q){const dae=d.replace(/ · tahun \?$/,'');const yrs=dss.filter(x=>x!==d&&x.startsWith(dae+' · ')&&/ · 20\d\d$/.test(x));if(yrs.length!==1)continue;const ta=yrs[0].slice(-4);
+    const ids=new Set(S.rows.filter(x=>x.ds===d).map(x=>x._f));for(const f of S.files)if(ids.has(f.id)&&!f.tahun){f.tahun=ta;f.taAuto=1;ch=true;}}
+  if(ch){busy=true;try{rb.apply(this,arguments);}finally{busy=false;}}}catch(e){console.warn('ta?',e);}return r;};}
+{const f0=fileReport;fileReport=function(f){const o=f0.apply(this,arguments);try{if(f.taAuto)(o.info||(o.info=[])).push(`Tahun anggaran tidak tercantum pada berkas; disamakan dengan TA ${f.tahun} karena hanya TA itu yang ada untuk daerah yang sama.`);}catch(e){}return o;};}
+
+/* 48. v86: sheet pendukung "Perhitungan KKD" pada kertas kerja (tidak masuk SK): komponen, rumus, hasil, kelompok, dasar hukum.
+   Ditempatkan sebagai rincian pendukung tabel hak keuangan DPRD. */
+{const kf=kkFront;kkFront=function(wb,o){try{if(o&&o.J!=='lpj'&&!wb.getWorksheet('Perhitungan KKD'))kkdSheet(wb,o);}catch(e){console.warn('kkd sheet',e);}return kf.apply(this,arguments);};}
+function kkdSheet(wb,o){const {di,FN}=o;const ta=+di.ta;const c=kkdCalc(ta);const ws=wb.addWorksheet('Perhitungan KKD',{views:[{showGridLines:false}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9}});
+  ws.columns=[{width:6},{width:58},{width:24},{width:60}];const thin={style:'thin',color:{argb:'FF000000'}},B4={top:thin,left:thin,bottom:thin,right:thin},HF={type:'pattern',pattern:'solid',fgColor:{argb:'FFAFEEEE'}},YF={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF2B0'}};
+  const t=(r,v,b,sz)=>{ws.mergeCells(r,1,r,4);const x=ws.getCell(r,1);x.value=v;x.font={name:FN,size:sz||10,bold:!!b};x.alignment={wrapText:true,vertical:'middle',horizontal:r<=2?'center':'left'};};
+  t(1,'PERHITUNGAN KELOMPOK KEMAMPUAN KEUANGAN DAERAH (KKD)',1,11);t(2,`${di.daerah} -- dipakai untuk hak keuangan Pimpinan dan Anggota DPRD TA ${ta}`,0,9);
+  t(3,`Lampiran kerja evaluator (tidak dimuat dalam Keputusan Gubernur). Dasar perhitungan: realisasi TA ${ta-2} (TA n-2).`,0,9);
+  let r=5;const hd=['No','Komponen','Nilai (Rp)','Sumber data / keterangan'];hd.forEach((h,i)=>{const x=ws.getCell(r,i+1);x.value=h;x.font={name:FN,size:9,bold:true};x.fill=HF;x.border=B4;x.alignment={horizontal:'center',vertical:'middle',wrapText:true};});r++;
+  const src=c?(c.src==='panel'?'Isian panel evaluator':`Rangkuman Data Keuangan Pemda SIPD, realisasi TA ${c.y}`):'Belum tersedia';const est=c&&c.src!=='panel';
+  const row=(no,k,v,ket,b)=>{const vals=[no,k,v==null?'belum tersedia':v,ket];vals.forEach((val,i)=>{const x=ws.getCell(r,i+1);x.value=val;x.font={name:FN,size:9,bold:!!b};x.border=B4;x.alignment={vertical:'top',wrapText:true,horizontal:i===2?'right':'left'};if(i===2&&typeof val==='number')x.numFmt='#,##0.00;(#,##0.00)';if(i===2&&(v==null||est&&typeof val==='number'))x.fill=YF;});r++;};
+  row('1','Pendapatan Asli Daerah (PAD)',c?c.pad:null,src+' (kode 4.1)');
+  if(c&&c.tr!=null)row('2','Pendapatan Transfer Pemerintah Pusat (DBH dan DAU tidak terpisah pada data)',c.tr,src+' (kode 4.2.01); perlu dipastikan hanya DBH dan DAU');
+  else{row('2','Dana Bagi Hasil (DBH)',c?c.dbh:null,src+' (kode 4.2.01.01)');row('3','Dana Alokasi Umum (DAU)',c?c.dau:null,src+' (kode 4.2.01.02)');}
+  row(c&&c.tr!=null?'3':'4','Belanja Pegawai ASN',c?c.peg:null,src+' (kode 5.1.01)');
+  row('','KKD = PAD + DBH + DAU - Belanja Pegawai ASN',c?c.v:null,'Rumus Pasal 3 dan Pasal 4 Peraturan Menteri Dalam Negeri Nomor 62 Tahun 2017',1);r++;
+  ws.getCell(r,2).value='Batas kelompok kabupaten/kota (Pasal 5)';ws.getCell(r,2).font={name:FN,size:9,bold:true};r++;
+  for(const [k,b] of [['Tinggi','KKD lebih dari Rp550.000.000.000'],['Sedang','KKD Rp300.000.000.000 sampai dengan Rp550.000.000.000'],['Rendah','KKD kurang dari Rp300.000.000.000']]){const on=c&&c.kk===k.toLowerCase();row('',k,null,b+(on?' (hasil perhitungan)':''),on);ws.getCell(r-1,3).value=on?'Ya':'';ws.getCell(r-1,3).fill={type:'pattern',pattern:'none'};}
+  r++;const pk=String(S.doc.kkd||'').toLowerCase();
+  row('','Kelompok hasil perhitungan',c?c.kk.charAt(0).toUpperCase()+c.kk.slice(1):null,c?(est?'Perkiraan dari data SIPD; pastikan dengan data realisasi resmi (LKPD audited) TA '+c.y:'Dari isian panel'):'Isi panel Isian dokumen: PAD, DBH, DAU, dan belanja pegawai ASN realisasi TA '+(ta-2),1);
+  if(pk)row('','Kelompok yang ditetapkan evaluator (panel)',pk.charAt(0).toUpperCase()+pk.slice(1),pk&&c&&pk!==c.kk?'Berbeda dengan hasil perhitungan; periksa kembali':'Dipakai pada uraian hak keuangan DPRD',1);
+  r++;row('','Pemakaian kelompok','', 'Tunjangan komunikasi intensif dan tunjangan reses paling banyak 7/5/3 kali uang representasi Ketua DPRD; dana operasional Ketua DPRD 6/4/2 kali dan Wakil Ketua 4/2,5/1,5 kali (Pasal 6 sampai dengan Pasal 8)');ws.getCell(r-1,3).value='';
+  row('','Dasar hukum','', 'Peraturan Pemerintah Nomor 18 Tahun 2017 tentang Hak Keuangan dan Administratif Pimpinan dan Anggota DPRD sebagaimana telah diubah dengan Peraturan Pemerintah Nomor 1 Tahun 2023; Peraturan Menteri Dalam Negeri Nomor 62 Tahun 2017 tentang Pengelompokan Kemampuan Keuangan Daerah serta Pelaksanaan dan Pertanggungjawaban Dana Operasional, Pasal 3 sampai dengan Pasal 8');ws.getCell(r-1,3).value='';
+  return ws;}
+
+/* v87: catatan pola claim tematik pada sheet tabel tematik kertas kerja */
+{const _tts=temTblSheets;temTblSheets=function(wb){const r=_tts.apply(this,arguments);try{for(const [key,sn] of [['stunting','Tabel Stunting (PPPS)'],['kemiskinan','Tabel Kemiskinan Ekstrem']]){const ws=wb.getWorksheet(sn),P=temPola(key);if(!ws||!P)continue;const gl=TEMLBL[key];
+  ws.addRow([]);ws.addRow(['Pola pembentuk angka claim (lampiran kerja evaluator)']).font={bold:true};
+  const ad=(u,v)=>{const x=ws.addRow([u,v]);x.getCell(2).numFmt='#,##0';x.getCell(1).alignment={wrapText:true};};
+  ad(`Sub kegiatan bidang urusan TERCLAIM penuh (${P.nF} sub kegiatan)`,Math.round(P.vF));
+  if(P.nW)ad(`Sub kegiatan berkode X.XX, sebatas rekening terhitung (${P.nW} sub kegiatan)`,Math.round(P.vW));
+  ad(`Tidak dihitung: sub kegiatan bidang urusan memuat rekening di luar daftar (${P.nP} sub kegiatan)`,Math.round(P.vP));
+  ws.addRow(['Dasar: daftar sub kegiatan dan rekening penandaan Lampiran Peraturan Menteri Dalam Negeri Nomor 14 Tahun 2025. Sub kegiatan X.XX dikelompokkan menurut bidang urusan SKPD (Pelayanan dan Penunjang Pelayanan BLUD bidang kesehatan: Spesifik/Langsung; bidang pendidikan: Sensitif/Tidak Langsung; Penyusunan Dokumen Perencanaan Perangkat Daerah dan Peningkatan Kinerja dan Reformasi Birokrasi: Pendukung/Penunjang).']).font={italic:true,size:9};
+  if(P.grp.length){ws.addRow([]);const h=ws.addRow(['Pengelompokan claim Pemda berbeda dengan daftar Lampiran','Claim Pemda','Menurut daftar']);h.font={bold:true};
+    for(const x of P.grp){const y=ws.addRow([x.gl,Math.round(x.k),Math.round(x.e)]);[2,3].forEach(i=>{y.getCell(i).numFmt='#,##0';y.getCell(i).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF2CC'}};});}
+    ws.addRow(['Perlu dikonfirmasi kepada Pemda sebelum angka dimuat dalam SK.']).font={italic:true,size:9};}}}catch(e){console.warn('v87 tem',e);}return r;};}
+
+/* v87: pembacaan Excel paralel di Web Worker (halaman tidak membeku) dan tanpa baca ulang berkas yang isinya sama */
+{const XURL=(document.querySelector('script[src*="xlsx"]')||{}).src||'';const CACHE=new Map();const PEND=new Map();let POOL=null,QID=0;const WAIT=new Map();
+  const wcode=`self.onmessage=e=>{const d=e.data;try{if(!self.XLSX)importScripts(d.url);const wb=XLSX.read(new Uint8Array(d.buf),{type:'array'});const sh={};for(const sn of wb.SheetNames){const ws=wb.Sheets[sn];sh[sn]={raw:XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}),txt:XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''})};}postMessage({id:d.id,ok:1,names:wb.SheetNames,sh});}catch(err){postMessage({id:d.id,ok:0,err:String(err&&err.message||err)});}};`;
+  function pool(){if(POOL!==null)return POOL;try{if(!XURL||typeof Worker==='undefined')throw 0;const u=URL.createObjectURL(new Blob([wcode],{type:'text/javascript'}));const n=Math.max(1,Math.min(3,(navigator.hardwareConcurrency||2)-1));POOL={w:[],q:[]};
+      for(let i=0;i<n;i++){const w=new Worker(u);w.busy=false;w.onmessage=e=>{const cb=WAIT.get(e.data.id);WAIT.delete(e.data.id);w.busy=false;cb&&cb(e.data);next();};w.onerror=ev=>{ev.preventDefault&&ev.preventDefault();const id=w.cur;const cb=WAIT.get(id);WAIT.delete(id);w.busy=false;cb&&cb({id,ok:0,err:'worker'});next();};POOL.w.push(w);}}catch(e){POOL=false;}return POOL;}
+  function next(){if(!POOL)return;for(const w of POOL.w){if(w.busy)continue;const j=POOL.q.shift();if(!j)return;w.busy=true;w.cur=j.id;w.postMessage({id:j.id,buf:j.buf,url:XURL},[j.buf]);}}
+  const parseW=buf=>new Promise(res=>{const P=pool();if(!P)return res(null);const id=++QID;WAIT.set(id,d=>res(d.ok?d:null));P.q.push({id,buf});next();});
+  const sigOf=U8=>{let hs=2166136261;for(let i=0;i<U8.length;i+=1+(U8.length>>22)){hs^=U8[i];hs=Math.imul(hs,16777619)>>>0;}return U8.length+':'+hs;};
+  function build(file,sig,names,sh){const sheets={};let bestSheet=null,bestScore=-1;for(const sn of names){const raw=sh[sn].raw,txt=sh[sn].txt;const h=detectHeader(txt);sheets[sn]={raw,txt,h};const sc=h.s*1000+Math.min(raw.length,999);if(sc>bestScore){bestScore=sc;bestSheet=sn;}}
+    const f={id:FID++,sig,name:file.name,sheets,sheet:bestSheet,enabled:true,daerah:guessDaerah(file.name),tahun:guessTahun(file.name),bulan:guessBulan(file.name)};{const T=sheets[bestSheet].txt;for(let i=0;i<Math.min(8,T.length);i++){const l=(T[i]||[]).filter(x=>String(x).trim()).join(' ');if(!f.daerah){const m=l.match(/PEMERINTAH\s+(KABUPATEN|KOTA)\s+([A-Z]+(?: [A-Z]+){0,3}?)(?=\s*(?:$|TAHUN|TENTANG|PROVINSI|--|,|\.))/);if(m)f.daerah=normDaerah(m[1]+' '+m[2]);}if(!f.tahun){const m=l.match(/TAHUN\s+ANGGARAN\s+(20\d\d)/i);if(m)f.tahun=m[1];}}}setSheet(f,bestSheet);f._src=file;return f;}
+  const keep=(sig,names,sh)=>{CACHE.delete(sig);CACHE.set(sig,{names,sh});while(CACHE.size>8)CACHE.delete(CACHE.keys().next().value);};
+  async function readW(file){const U8=new Uint8Array(await file.arrayBuffer());const sig=sigOf(U8);
+    const c=CACHE.get(sig);if(c){keep(sig,c.names,c.sh);return build(file,sig,c.names,c.sh);}
+    const d=await parseW(U8.buffer);if(!d)return null;keep(sig,d.names,d.sh);return build(file,sig,d.names,d.sh);}
+  const ok=file=>file&&file.name&&isXls(file.name)&&!/\.csv$/i.test(file.name)&&typeof file.arrayBuffer==='function';
+  const _rf=readFile;readFile=function(file){if(!ok(file))return _rf.apply(this,arguments);let pr=PEND.get(file);if(pr)PEND.delete(file);else pr=readW(file).catch(()=>null);
+    return pr.then(f=>{if(f)return f;return _rf.call(this,file).then(g=>{try{if(g&&g.sig&&g.sheets){const sh={};for(const sn in g.sheets)sh[sn]={raw:g.sheets[sn].raw,txt:g.sheets[sn].txt};keep(g.sig,Object.keys(g.sheets),sh);}}catch(e){}return g;});});};
+  const _hf=handleFiles;handleFiles=async function(list){try{if(pool()){const L=[...list].filter(ok).sort((a,b)=>b.size-a.size);for(const f of L)if(!PEND.has(f))PEND.set(f,readW(f).catch(()=>null));}}catch(e){}
+    try{return await _hf.apply(this,arguments);}finally{PEND.clear();}};}
+
+/* v87: prinsip ketertelusuran. Dokumen sumber (Lampiran I Perda APBD / Perkada Penjabaran) membuktikan; Rekap SIPD menemukan indikasi dan merinci.
+   Tidak mengubah angka, rumus, tabel SK, maupun urutan kertas kerja. */
+function prfFld(){const per=jenis()==='perubahan';return per?(C.hasP?'perubahan':'murni'):(C.hasM?'murni':'perubahan');}
+function prfPage(d,k){if(!d||!d.text)return null;const L=d.text.split('\n');const re=new RegExp('^'+k.replace(/\./g,'\\.')+'\\s');let i=L.findIndex(l=>re.test(l.trim()));if(i<0)return null;if(!d.pl)return null;let n=0;for(let p=0;p<d.pl.length;p++){n+=d.pl[p];if(i<n)return p+1;}return null;}
+function srcProof(kode){if(!C)return null;C._prf=C._prf||new Map();if(C._prf.has(kode))return C._prf.get(kode);let o=null;
+  try{const N0=l1Nodes();if(N0&&N0.N.length){let anc=null;for(const x of N0.N)if((kode===x.k||kode.startsWith(x.k+'.'))&&(!anc||x.k.length>anc.k.length))anc=x;
+    if(anc){const ps=new Set(S.files.filter(f=>f.pseudo).map(f=>f.id)),fl=prfFld();let r=0,n=0;for(const x of C.all){if(x._adj||ps.has(x._f))continue;if(x.kode===anc.k||x.kode.startsWith(anc.k+'.')){r+=+x[fl]||0;n++;}}
+      const d=(S.docs||[]).find(d=>d.name===N0.src);const jn=d&&/penjabaran/i.test(String(d.jenis||'')+' '+d.name)?'Lampiran I Perkada Penjabaran':'Lampiran I Perda APBD';
+      o={k:anc.k,u:anc.u,a:anc.a,r:n?r:null,src:N0.src,jn,hlm:prfPage(d,anc.k),exact:anc.k===kode,st:!n?'sumber':Math.abs(r-anc.a)<=1?'terbukti':'beda'};}}}catch(e){o=null;}
+  C._prf.set(kode,o);return o;}
+function traceOf(w){if(!C||!w)return null;C._trc=C._trc||new Map();if(C._trc.has(w.id))return C._trc.get(w.id);let t=null;
+  try{const b=bkOf(w);let ks=[...new Set(((b&&b.rows)||[]).map(r=>r.kode).filter(k=>/^[456]/.test(k)))];if(!ks.length&&b&&b.sumAll)ks=['4','5'];
+    const M=new Map();for(const k of ks){const p=srcProof(k);if(p&&!M.has(p.k))M.set(p.k,p);}
+    const L=[...M.values()].sort((a,c)=>Math.abs(c.a)-Math.abs(a.a));
+    if(!ks.length)t=null;else if(!L.length)t={st:'indikasi',L:[]};else t={st:L.some(x=>x.st==='beda')?'beda':L.every(x=>x.st==='sumber')?'sumber':'terbukti',L};}catch(e){t=null;}
+  C._trc.set(w.id,t);return t;}
+const TR_LBL={terbukti:'Terbukti di dokumen sumber',beda:'Rekap berbeda dengan dokumen sumber; dokumen sumber menjadi rujukan',sumber:'Angka diambil langsung dari dokumen sumber',indikasi:'Indikasi dari Rekap SIPD; dokumen sumber (Lampiran I Perda/Perkada Penjabaran) belum diunggah'};
+function trTxt(t){if(!t)return 'Tidak berbasis kode rekening.';const one=x=>`${x.k} ${x.u}: ${x.jn}${x.hlm?' halaman '+x.hlm:''} (${x.src}) Rp${fmt(x.a)}${x.r!=null?`, Rekap Rp${fmt(x.r)}${x.st==='beda'?`, selisih Rp${fmt(x.r-x.a)}`:''}`:''}`;
+  return TR_LBL[t.st]+(t.L.length?'. '+t.L.slice(0,4).map(one).join('; ')+(t.L.length>4?`; dan ${t.L.length-4} rekening lain`:'')+'.':'.')+(t.st!=='sumber'&&t.L.length?' Rincian SKPD, sub kegiatan, dan uraian belanja berasal dari Rekap SIPD.':'');}
+{const _eg=evGrade;evGrade=function(w){const e=_eg.apply(this,arguments);try{const t=traceOf(w);e.tr=t;if(t&&t.st!=='terbukti'&&t.st!=='sumber'&&e.g==='Kuat'){e.g='Sedang';e.kur.push(t.st==='beda'?'angka Rekap berbeda dengan dokumen sumber, verifikasi ke Lampiran I':'belum tertelusur ke dokumen sumber (Lampiran I Perda/Perkada Penjabaran)');}}catch(x){}return e;};}
+{const _wc=wkCard;wkCard=function(w){const h=_wc.apply(this,arguments);if(!h)return h;let t;try{t=traceOf(w);}catch(x){return h;}if(t===null)return h;const col=t.st==='terbukti'||t.st==='sumber'?'var(--ok)':t.st==='beda'?'var(--bad)':'var(--warn)';
+  const add=`<div class="small" style="margin-top:4px"><b>Ketertelusuran dokumen sumber:</b> <span style="color:${col};font-weight:600">${esc(TR_LBL[t.st])}</span>${t.L.length?'<br>'+esc(trTxt(t).replace(TR_LBL[t.st]+'. ','')):''}</div>`;
+  const i=h.lastIndexOf('<p class="small muted" style="margin:4px 0 0">');return i>0?h.slice(0,i)+add+h.slice(i):h+add;};}
+/* Unggah Data: susunan data menurut peran (dokumen sumber lebih dahulu) */
+function srcRole(){const di=dsInfo();const D=(S.docs||[]).filter(d=>!d.dupOf&&!d.err);const mine=d=>!d.rk||!d.rk.daerah||!di.daerah||norm(d.rk.daerah)===norm(di.daerah);
+  const pj=d=>/penjabaran/i.test(String(d.jenis||'')+' '+d.name);const L1P=D.filter(d=>d.rk&&mine(d)&&d.rk.tahap!=='realisasi'&&!pj(d)),L1J=D.filter(d=>d.rk&&mine(d)&&d.rk.tahap!=='realisasi'&&pj(d));
+  const TEM=D.filter(d=>/lampiran.?tematik|penggunaan hasil/i.test(d.name+' '+(d.jenis||'')));const LN=D.filter(d=>!L1P.includes(d)&&!L1J.includes(d)&&!TEM.includes(d)&&/perda|perkada|peraturan (daerah|bupati|wali)|lampiran/i.test(d.name+' '+(d.jenis||'')));
+  let U=[];try{U=usageMap();}catch(e){}const RK=U.filter(x=>/^Dihitung/.test(x.st)&&!x.f.pseudo),SP=U.filter(x=>/Pendukung/.test(x.st)&&!x.f.xrek);
+  const adj=C?C.all.filter(r=>r._adj&&Math.abs((+r.murni||0)+(+r.perubahan||0))>=1):[];return {L1P,L1J,TEM,LN,RK,SP,adj,off:S.srcTot&&S.srcTot[S.ds]==='rekap'};}
+function srcPanelH(){const R=srcRole();if(!R.L1P.length&&!R.L1J.length&&!R.RK.length&&!R.TEM.length)return '';const ok=a=>a.length?`<span style="color:var(--ok)">ada</span>: ${a.map(d=>esc(d.name||d.f.name)).join(', ')}`:'<span style="color:var(--warn)">belum diunggah</span>';
+  const rkS=R.RK.length?(!(R.L1P.length||R.L1J.length)?'<span style="color:var(--warn)">belum dapat dicocokkan; unggah Lampiran I Perda/Perkada Penjabaran</span>':R.off?'pencocokan ke Lampiran I dimatikan evaluator':R.adj.length?`<span style="color:var(--warn)">berbeda dengan dokumen sumber pada ${fmt(new Set(R.adj.filter(r=>r._adj!=='induk').map(r=>r.kode)).size)} rekening (sampai sub rincian objek); nilai rekening yang tercantum pada dokumen sumber mengikuti dokumen sumber melalui baris Penyesuaian ke Lampiran I. Rincian ada di Beranda (Rekonsiliasi Lampiran I)</span>`:'<span style="color:var(--ok)">sesuai dokumen sumber</span>'):'';
+  return `<div class="note" style="margin:0 0 10px;border-left:3px solid var(--accent,#2b6)"><b>Susunan data evaluasi</b> <span class="small muted">(${esc(S.ds||'')})</span>
+  <ol class="small" style="margin:6px 0 4px;padding-left:18px"><li><b>Dokumen sumber (dasar utama, membuktikan fakta)</b><br>Lampiran I Perda APBD: ${ok(R.L1P)}<br>Lampiran I Perkada Penjabaran: ${ok(R.L1J)}<br>Lampiran Tematik: ${ok(R.TEM)}${R.LN.length?`<br>Dokumen Perda/Perkada lain: ${R.LN.map(d=>esc(d.name)).join(', ')}`:''}</li>
+  <li><b>Rekap SIPD (pengolah dan pendetailan, menemukan indikasi)</b>: ${R.RK.length?R.RK.map(x=>esc(x.f.name)).join(', ')+'<br>Pencocokan ke dokumen sumber: '+rkS:'<span class="muted">belum ada</span>'}</li>
+  <li><b>Data pendukung</b>: ${R.SP.length?R.SP.map(x=>esc(x.f.name)).join(', '):'<span class="muted">belum ada</span>'}</li></ol>
+  <p class="small muted" style="margin:0">Urutan unggah yang dianjurkan mengikuti nomor di atas. Kesimpulan evaluasi didasarkan pada dokumen sumber; Rekap dipakai untuk merinci SKPD, sub kegiatan, dan uraian belanja. Bila Rekap berbeda dengan dokumen sumber, dokumen sumber menjadi rujukan.</p></div>`;}
+{const _uh=usageH;usageH=function(){let a='';try{a=srcPanelH();}catch(e){console.warn('srcPanel',e);}return a+_uh.apply(this,arguments);};}
 
 rebuild();render();
 </script><!--/v39-->
