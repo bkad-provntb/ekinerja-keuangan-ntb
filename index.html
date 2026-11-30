@@ -5741,6 +5741,31 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   else if(d.skrevall){S.doc.skEd={};S.doc.skAdd=[];S.skEdK=null;skChg();}});
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.skbab){S.skBab=e.target.value;S.skEdK=null;render();}});
 
+/* 40. v83: PDF Lampiran I Perda dan Lampiran I Perkada Penjabaran.
+   (a) PDF gabungan (batang tubuh dan beberapa lampiran): bagian RINGKASAN dicari di seluruh teks, dibaca sampai lampiran berikutnya.
+   (b) Bila untuk daerah dan TA tersebut belum ada berkas Rekap SIPD, isi Lampiran I (Penjabaran diutamakan karena sampai sub rincian objek)
+       diubah menjadi tabel data sehingga ringkasan, rasio, dan uji tingkat rekening tetap berjalan. Begitu Rekap SIPD diunggah,
+       tabel dari PDF otomatis dinonaktifkan agar tidak terjumlah dua kali; Rekap tetap sumber rincian dan Lampiran I menjadi pembanding. */
+const _rkText83=ringkasanText;ringkasanText=function(T){const a=_rkText83(T);if(a)return a;const t=String(T||'');const re=/RINGKASAN\s+(PENJABARAN\s+)?(PERUBAHAN\s+)?(APBD|ANGGARAN PENDAPATAN)/ig;let m;
+  while((m=re.exec(t))){const st=Math.max(0,t.lastIndexOf('LAMPIRAN',m.index)>m.index-1500?t.lastIndexOf('LAMPIRAN',m.index):m.index-600);const nx=t.slice(m.index+20).search(/\n\s*LAMPIRAN\s+[IVX]+[A-Z]?\b(?!\s*:?\s*I\b)/i);const seg=t.slice(st,nx<0?t.length:m.index+20+nx);if(/KEPUTUSAN GUBERNUR/i.test(seg.slice(0,800)))continue;const r=_rkText83(seg);if(r){r.seg=1;return r;}}return null;};
+const L1_LN=/^(\d(?:\.\d{1,2}){0,3}(?:\.\d{3})?(?:\.\d{5})?)\s+(.+?)\s+(\(?-?\d{1,3}(?:\.\d{3})*,\d{2}\)?)((?:\s+\(?-?\d{1,3}(?:\.\d{3})*,\d{2}\)?)*)(?:\s+-?[\d.,]+\s*%?)?$/;
+function l1Lines(text){const out=[],seen=new Set();for(const raw of String(text||'').split('\n')){const l=raw.replace(/\s+/g,' ').trim();const m=l.match(L1_LN);if(!m)continue;if(seen.has(m[1]))continue;seen.add(m[1]);
+  const A=[m[3],...(m[4]||'').trim().split(/\s+/).filter(Boolean)].map(v=>{const neg=/^\(|^-/.test(v);const x=+v.replace(/[()\s-]/g,'').replace(/\./g,'').replace(',','.');return neg?-x:x;});out.push({k:m[1],u:m[2].trim(),A});}return out;}
+async function l1Pseudo(){try{const docs=(S.docs||[]).filter(d=>d.rk&&!d.dupOf&&d.text&&d.rk.tahap!=='realisasi');let ch=false;
+  const real=(dae,ta)=>S.files.some(g=>!g.pseudo&&g.enabled&&!g.sample&&g.stats&&g.stats.used>0&&(!g.daerah||norm(g.daerah)===norm(dae))&&String(g.tahun||'')===String(ta));
+  for(const f of S.files.filter(f=>f.pseudo)){const on=!real(f.daerah,f.tahun);if(f.enabled!==on){f.enabled=on;f.pseudoOff=!on;ch=true;}}
+  const by=new Map();for(const d of docs){const k=norm(d.rk.daerah||'')+'|'+d.rk.ta+'|'+d.rk.tahap;const o=by.get(k);if(!o||(d.rk.pj||0)>(o.rk.pj||0))by.set(k,d);}
+  for(const d of by.values()){const dae=d.rk.daerah,ta=d.rk.ta;if(!dae||S.files.some(f=>f.pseudo&&f.daerah===dae&&String(f.tahun)===String(ta)&&f.ptahap===d.rk.tahap&&(f.pseudoPj||0)>=(d.rk.pj||0)))continue;if(real(dae,ta))continue;
+    const L=l1Lines(d.text).filter(x=>/^[456]/.test(x.k));if(L.length<8)continue;const per=d.rk.tahap==='perubahan';
+    const aoa=[[(d.rk.pj?'LAMPIRAN I PERATURAN KEPALA DAERAH TENTANG PENJABARAN APBD':'LAMPIRAN I PERATURAN DAERAH TENTANG APBD')],['PEMERINTAH '+String(dae).toUpperCase()],['TAHUN ANGGARAN '+ta],[],per?['Kode Rekening','Uraian','Anggaran Sebelum Perubahan','Anggaran Setelah Perubahan']:['Kode Rekening','Uraian','Jumlah (Rp)'],...L.map(x=>per?[x.k,x.u,x.A[0],x.A.length>1?x.A[1]:x.A[0]]:[x.k,x.u,x.A[0]])];
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),'Lampiran I');const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});
+    for(const g of S.files.filter(f=>f.pseudo&&f.daerah===dae&&String(f.tahun)===String(ta)))g.enabled=false;S.files=S.files.filter(f=>!(f.pseudo&&f.daerah===dae&&String(f.tahun)===String(ta)&&f.ptahap===d.rk.tahap));
+    const f=await _readFile82(new File([buf],d.name.replace(/\.pdf$/i,'')+' (tabel dari PDF).xlsx'));f.at=Date.now();f.pseudo=d.name;f.pseudoPj=d.rk.pj||0;f.ptahap=d.rk.tahap;f.daerah=dae;f.tahun=ta;f.tahap=per?'perubahan':'murni';f._src=null;f.enabled=true;S.files.push(f);ch=true;}
+  if(ch){S.ds='';rebuild();}return ch;}catch(e){console.warn('l1Pseudo',e);return false;}}
+const _handle83=handleFiles;handleFiles=async function(list){await _handle83.apply(this,arguments);if(await l1Pseudo()){render();const n=S.files.filter(f=>f.pseudo&&f.enabled).length;if(n)toast('Lampiran I dari PDF dijadikan tabel data karena Rekap SIPD untuk daerah dan tahun ini belum diunggah. Unggah Rekap SIPD untuk rincian per perangkat daerah dan sub kegiatan.');}};
+const _rd83=readDocFile;readDocFile=function(file){return _rd83.apply(this,arguments).then(d=>{try{if(d.rk&&!(d.F&&Object.keys(d.F).length))d.jenis=(d.rk.pj?'Lampiran I Perkada Penjabaran: Ringkasan Penjabaran ':'Lampiran I Perda: Ringkasan ')+({murni:'APBD',perubahan:'Perubahan APBD',realisasi:'Realisasi APBD'})[d.rk.tahap]+` TA ${d.rk.ta}${d.rk.daerah?' '+d.rk.daerah:''}${d.rk.seg?' (dibaca dari bagian lampiran pada PDF gabungan)':''}`;}catch(e){}return d;});};
+const _fr83=fileReport;fileReport=function(f){const o=_fr83.apply(this,arguments);try{if(f.pseudo){o.kind='Tabel dari PDF '+esc(f.pseudo);o.info.push(f.enabled?'Dipakai sebagai data sementara karena Rekap SIPD untuk daerah dan tahun ini belum diunggah. Rincian per perangkat daerah, sub kegiatan, dan komponen hanya tersedia dari Rekap SIPD.':'Dinonaktifkan otomatis karena Rekap SIPD sudah diunggah; Lampiran I tetap menjadi pembanding total di Beranda.');}}catch(e){}return o;};
+
 rebuild();render();
 </script><!--/v39-->
 
