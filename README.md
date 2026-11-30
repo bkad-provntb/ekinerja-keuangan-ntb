@@ -2,7 +2,7 @@
 
 Alat bantu evaluasi Rancangan Peraturan Daerah tentang APBD, Perubahan APBD, dan Pertanggungjawaban Pelaksanaan APBD kabupaten/kota se-Provinsi Nusa Tenggara Barat.
 
-Versi dashboard: 78 (29 November 2026). Proses bisnis mengikuti dokumen Proses Bisnis Dashboard E-Kinerja Keuangan v38.
+Versi dashboard: 79 (29 November 2026). Proses bisnis mengikuti dokumen Proses Bisnis Dashboard E-Kinerja Keuangan v38.
 
 ## Cara pakai
 
