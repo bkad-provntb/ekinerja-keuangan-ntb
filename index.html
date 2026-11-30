@@ -5520,19 +5520,20 @@ function addVer(){const t=(C&&C.tests||[]).find(x=>x.id==='add');if(!t||C.isKota
   if(a){dau=a.dauU+a.dauK;dbhAll=a.dbhTot;cht=a.cht||0;dbhX=a.dbhX||0;inBase=cht>0;src='Berkas Alokasi TKD (data resmi DJPK)';}
   else if(t.tkd){dau=t.tkd.dau;dbhAll=null;src='Isian surat DJPK mengenai Rancangan Alokasi TKD'+(t.tkd.no?' '+t.tkd.no:'');}
   else{dau=R.dauU+R.dauK;dbhAll=R.dbhAll;dbhX=R.dbhX;src='Rancangan APBD (data DJPK belum diunggah; perlu dipastikan)';}
-  const dbh=a?dbhAll-dbhX:t.tkd?t.tkd.dbh:dbhAll-dbhX;const basis=dau+dbh,min=.1*basis,add=t.val;
   const chtLain=chtL||chtP||0;
-  const comp=[];if(a){comp.push(['DBH Cukai Hasil Tembakau',cht,cht>0?'Termasuk dalam nilai DBH pada data DJPK, sehingga dikurangkan.':`Tidak termasuk dalam nilai DBH pada data DJPK${chtLain?` (DBH CHT ditetapkan tersendiri ${fmtS(chtLain)})`:''}, sehingga tidak dikurangkan kembali.`]);comp.push(['DBH-SDA Kehutanan Dana Reboisasi, DBH Sawit, tambahan DBH migas otsus, dan DBH lain yang ditentukan penggunaannya',dbhX-cht,dbhX-cht>0?'Termasuk dalam nilai DBH pada data DJPK, sehingga dikurangkan.':'Tidak terdapat pada data DJPK, sehingga tidak ada pengurangan.']);}
+  /* DBH CHT dikurangkan dari dasar ADD (Peraturan Pemerintah Nomor 16 Tahun 2026; butir 3.3.4.2 huruf i angka 4 Lampiran Permendagri 17/2026). Bila DBH CHT tidak tercantum pada data DJPK kabupaten (ditetapkan tersendiri), nilainya diambil dari isian panel atau rekening DBH CHT pada rancangan APBD. */
+  const chtOut=a&&cht>0?0:(a?chtLain:0);const dbh=a?dbhAll-dbhX-chtOut:t.tkd?Math.max(0,t.tkd.dbh-(chtL||0)):dbhAll-dbhX;const basis=dau+dbh,min=.1*basis,add=t.val;
+  const comp=[];if(a){comp.push(['DBH Cukai Hasil Tembakau',cht>0?cht:chtLain,cht>0?'Termasuk dalam nilai DBH pada data DJPK, sehingga dikurangkan.':chtLain?`DBH CHT ditetapkan tersendiri (${chtL?'isian panel':'rekening DBH CHT pada rancangan APBD'}) dan dikurangkan dari dasar perhitungan sesuai Peraturan Pemerintah Nomor 16 Tahun 2026.`:'Tidak terdapat DBH CHT pada data DJPK maupun rancangan APBD, sehingga tidak ada pengurangan.']);comp.push(['DBH-SDA Kehutanan Dana Reboisasi, DBH Sawit, tambahan DBH migas otsus, dan DBH lain yang ditentukan penggunaannya',dbhX-cht,dbhX-cht>0?'Termasuk dalam nilai DBH pada data DJPK, sehingga dikurangkan.':'Tidak terdapat pada data DJPK, sehingga tidak ada pengurangan.']);}
   const pbMin=nm0(S.doc.addPbMin),pbB=nm0(S.doc.addPbBasis)||(pbMin?pbMin*10:null);let pb=null;
   if(pbB){const d=pbB-basis;let seb;const tol=x=>Math.max(1e6,.005*Math.abs(x));
     if(Math.abs(d)<=1e6)seb='Tidak terdapat selisih yang berarti.';
-    else if(chtLain&&!inBase&&Math.abs(d+chtLain)<=tol(chtLain))seb=`Pembanding mengurangkan DBH Cukai Hasil Tembakau ${fmtS(chtLain)}, padahal DBH CHT tidak termasuk dalam nilai DBH pada data DJPK. Pengurangan tersebut tidak dilakukan oleh aplikasi.`;
+    else if(chtOut&&Math.abs(d-chtOut)<=tol(chtOut))seb=`Pembanding tidak mengurangkan DBH Cukai Hasil Tembakau ${fmtS(chtOut)}; sesuai Peraturan Pemerintah Nomor 16 Tahun 2026 DBH CHT dikurangkan dari dasar perhitungan.`;
     else if(Math.abs(pbB-t.basis)<=tol(t.basis)&&(a||t.tkd))seb='Pembanding memakai angka DAU dan DBH pada rancangan APBD, sedangkan aplikasi memakai data resmi DJPK.';
     else if(a&&Math.abs(d+(dbhX-cht))<=tol(dbhX-cht)&&dbhX-cht>0)seb='Pembanding mengurangkan kembali komponen DBH yang dikecualikan.';
     else seb='Selisih belum dapat dijelaskan dari komponen yang dikenali aplikasi; cocokkan rincian DAU dan DBH pembanding dengan data DJPK.';
     pb={basis:pbB,min:pbMin||.1*pbB,d,dMin:(pbMin||.1*pbB)-min,seb,src:String(S.doc.addPbSrc||'').trim()||'Pembanding yang diisi evaluator'};}
-  return {src,dau,dbhAll,dbh,dbhX,cht,inBase,comp,basis,min,add,ratio:div(add,basis),apbd:{basis:t.basis,min:.1*t.basis},chtP,chtL,pb,
-    rumus:'Kebutuhan minimal ADD = 10% × (DAU + seluruh DBH − komponen DBH yang dikecualikan dan termasuk dalam nilai dasar). Komponen yang tidak termasuk dalam nilai dasar tidak dikurangkan kembali.'};}
+  return {src,dau,dbhAll,dbh,dbhX,cht,chtOut,inBase,comp,basis,min,add,ratio:div(add,basis),apbd:{basis:t.basis,min:.1*t.basis},chtP,chtL,pb,
+    rumus:'Kebutuhan minimal ADD = 10% × (DAU + seluruh DBH − DBH Cukai Hasil Tembakau − DBH-SDA Kehutanan Dana Reboisasi, DBH Sawit, tambahan DBH migas otsus, dan DBH lain yang ditentukan penggunaannya). DBH CHT yang ditetapkan tersendiri dikurangkan sesuai Peraturan Pemerintah Nomor 16 Tahun 2026.'};}
 function addVerRows(v){const r=[['Sumber data acuan',null,v.src],['DAU',v.dau,'']];
   if(v.dbhAll!=null)r.push(['Seluruh DBH',v.dbhAll,'']);for(const c of v.comp)r.push(['Dikurangi: '+c[0],c[1]?-c[1]:0,c[2]]);
   r.push(['DBH yang diperhitungkan',v.dbh,''],['DAU dan DBH yang diperhitungkan',v.basis,''],['Kebutuhan minimal ADD (10%)',v.min,''],['ADD yang dianggarkan',v.add,'Persentase '+PS(v.ratio)],['Lebih/(kurang)',v.add-v.min,v.add>=v.min-1?'Memenuhi':'Belum memenuhi'],['Pembanding: angka rancangan APBD',v.apbd.basis,'Kebutuhan minimal '+fmtS(v.apbd.min)+'; hanya pembanding, bukan dasar hitung']);
