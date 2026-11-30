@@ -5265,15 +5265,15 @@ function kkFront(wb,o){const {di,X,body,J,FN}=o;const nT=X.list.length;const all
   /* Daftar Isi */
   const dl=wb.addWorksheet('Daftar Isi',{views:[{showGridLines:false}]});dl.columns=[{width:100},{width:12}];dl.mergeCells(1,1,1,2);dl.getCell(1,1).value='DAFTAR ISI';dl.getCell(1,1).font={name:FN,size:14,bold:true};dl.getCell(1,1).alignment={horizontal:'center'};
   let d=3;const lk=(txt,ws,b,ind)=>{const c=dl.getCell(d,1);c.value={text:' '.repeat(ind)+txt,hyperlink:q(ws)};c.font={name:FN,size:10,bold:!!b,color:{argb:'FF0000FF'}};d++;};const hd=(txt,ind)=>{const c=dl.getCell(d,1);c.value=' '.repeat(ind)+txt;c.font={name:FN,size:10,bold:true};d++;};
-  hd('TABEL SESUAI MUATAN KEPUTUSAN GUBERNUR (URUTAN TABEL SK)',0);
+  lk('RANGKUMAN KERTAS KERJA EVALUASI','Rangkuman',1,0);hd('TABEL SESUAI MUATAN KEPUTUSAN GUBERNUR (URUTAN TABEL SK)',0);
   let lh2=null,lh3=null;X.list.forEach((t,i)=>{const w=tblWs[i];if(!w)return;const gr=grp[t.n]||{h2:'',h3:''};
     if(gr.h2!==lh2){lh2=gr.h2;lh3=null;if(gr.h2)hd('BAB '+gr.h2.replace(/^([IVX]+)\.?\s+/,'$1 '),0);}
     if(gr.h3&&gr.h3!==lh3){lh3=gr.h3;hd('    '+gr.h3,0);}lk(`Tabel ${t.n} ${slug(t.title)}`,w.name,0,8);});
-  hd('LAMPIRAN KERJA EVALUATOR (TAMBAHAN, DI LUAR MUATAN SK)',0);lk('Rangkuman kertas kerja evaluasi','Rangkuman',0,8);
+  hd('LAMPIRAN KERJA EVALUATOR (TAMBAHAN, DI LUAR MUATAN SK)',0);
   X.list.forEach((t,i)=>{for(const u of anc.get(i)||[])lk(`Rincian pendukung Tabel ${t.n}: ${u.name}`,u.name,0,8);});for(const w of tail)lk(w.name,w.name,0,8);
   /* urutan (v86): Cover dan Daftar Isi, lalu seluruh tabel sesuai urutan tabel Keputusan Gubernur, baru kemudian sheet tambahan:
      Rangkuman, rincian pendukung (urut tabel yang didukung), dan lampiran kerja evaluator */
-  let k=1;for(const w of [cv,dl])w.orderNo=k++;tblWs.forEach(w=>{w.orderNo=k++;});rk.orderNo=k++;tblWs.forEach((w,i)=>{for(const u of anc.get(i)||[])u.orderNo=k++;});for(const w of tail)w.orderNo=k++;}
+  let k=1;for(const w of [cv,dl,rk])w.orderNo=k++;tblWs.forEach(w=>{w.orderNo=k++;});tblWs.forEach((w,i)=>{for(const u of anc.get(i)||[])u.orderNo=k++;});for(const w of tail)w.orderNo=k++;}
 
 /* 25. v69: nomenklatur Keputusan Menteri Dalam Negeri Nomor 900.1-861 Tahun 2026 (sub kegiatan berlaku, dinonaktifkan, rekening baru) */
 let NOM=null;fetch('nomenklatur-861.json').then(r=>r.ok?r.json():null).then(j=>{if(j){NOM=j;nomMerge();if(C){C._nk=undefined;C._wk=null;C._gs=undefined;}try{render();}catch(e){}}}).catch(()=>{});
