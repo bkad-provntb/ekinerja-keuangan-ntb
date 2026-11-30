@@ -536,9 +536,9 @@ function tagFile(f){const H=f.headers,ix=re=>H.findIndex(h=>h&&re.test(h));const
   if(iK>=0||(iPN<0&&iPP<0&&iPK<0&&iLB<0&&iSPM<0&&iTem<0))return null;const T=f.sheets[f.sheet].txt,start=f.headerRow+f.span,L=[];
   for(let r=start;r<T.length;r++){const t=T[r]||[];const g=i=>i>=0?String(t[i]??'').trim():'';const tg=[];const v=(k,i)=>{const x=g(i);if(x&&x!=='-'&&x!=='null')tg.push(k+'='+x);};v('PN',iPN);v('PP',iPP);v('PK',iPK);v('LB',iLB);v('TEM',iTem);if(iSPM>=0&&g(iSPM))tg.push('SPM='+g(iSPM)+(g(iLay)?'|'+g(iLay):''));if(!tg.length)continue;L.push({sub:g(iSub),subn:norm(g(iSubN)),opd:norm(g(iOpd)),tag:tg.join(';')});}
   return L;}
-function applyTags(){const TF=S.files.filter(f=>f.enabled&&f.tags&&f.tags.length);if(!TF.length)return;const byS=new Map(),byN=new Map();
-  for(const f of TF)for(const x of f.tags){if(x.sub){for(const k of [x.sub+'|'+x.opd,x.sub]){const a=byS.get(k)||[];if(!a.includes(x.tag))a.push(x.tag);byS.set(k,a);}}else if(x.subn){const k=x.opd+'|'+x.subn;const a=byN.get(k)||[];if(!a.includes(x.tag))a.push(x.tag);byN.set(k,a);}}
-  for(const r of S.rows){if(!r.kode.startsWith('5'))continue;const sc=r.subkode||String(r.sub||'').split(' ')[0];const sn=norm(String(r.sub||'').replace(/^[\d.]+\s+/,''));const add=[...(byS.get(sc+'|'+norm(r.skpd))||byS.get(sc)||[]),...(byN.get(norm(r.skpd)+'|'+sn)||[])].flatMap(a=>a.split(';'));if(add.length){const pr=add.filter(a=>/^(PN|PP|PK|LB)=/.test(a)),tg=add.filter(a=>!/^(PN|PP|PK|LB)=/.test(a));if(pr.length)r.prio=pr.join(';');const cur=String(r.tag||'');const nw=tg.filter(a=>!cur.includes(a));if(nw.length)r.tag=(cur?cur+';':'')+nw.join(';');}}}
+function applyTags(){const TF=S.files.filter(f=>f.enabled&&f.tags&&f.tags.length);if(!TF.length)return;const byS=new Map(),byN=new Map(),known=new Set();
+  for(const f of TF)for(const x of f.tags){if(x.sub){if(x.opd)known.add(x.opd);for(const k of [x.sub+'|'+x.opd,x.sub]){const a=byS.get(k)||[];if(!a.includes(x.tag))a.push(x.tag);byS.set(k,a);}}else if(x.subn){const k=x.opd+'|'+x.subn;const a=byN.get(k)||[];if(!a.includes(x.tag))a.push(x.tag);byN.set(k,a);}}
+  for(const r of S.rows){if(!r.kode.startsWith('5'))continue;const sc=r.subkode||String(r.sub||'').split(' ')[0];const sn=norm(String(r.sub||'').replace(/^[\d.]+\s+/,''));/* v87h: penandaan per unit/SKPD seperti SIPD; kode sub kegiatan saja hanya bila nama unit/SKPD tidak dikenal di berkas penandaan */const ku=r.unit?norm(r.unit):'',ks=norm(r.skpd);const tg0=ku&&known.has(ku)?byS.get(sc+'|'+ku):(ku&&byS.get(sc+'|'+ku))||byS.get(sc+'|'+ks)||(known.has(ks)?null:byS.get(sc));const add=[...(tg0||[]),...(byN.get(norm(r.skpd)+'|'+sn)||[])].flatMap(a=>a.split(';'));if(add.length){const pr=add.filter(a=>/^(PN|PP|PK|LB)=/.test(a)),tg=add.filter(a=>!/^(PN|PP|PK|LB)=/.test(a));if(pr.length)r.prio=pr.join(';');const cur=String(r.tag||'');const nw=tg.filter(a=>!cur.includes(a));if(nw.length)r.tag=(cur?cur+';':'')+nw.join(';');}}}
 /* tahap anggaran per berkas: otomatis (nama berkas/judul kolom) atau dipilih evaluator */
 function tahapAuto(f){const m=f.map||{};return m.murni>=0&&m.perubahan>=0?'murni+perubahan':m.perubahan>=0?'perubahan':m.murni>=0?'murni':m.realisasi>=0?'realisasi':'';}
 function effMap(f){const m={...f.map};if(!f.tahap)return m;const one=m.murni>=0&&m.perubahan<0?m.murni:m.perubahan>=0&&m.murni<0?m.perubahan:-1;if(one<0)return m;
@@ -6142,6 +6142,30 @@ document.addEventListener('change',e=>{const el=e.target.closest&&e.target.close
   const add=(oth.length?`<li><b>Dokumen pendukung lain yang dikenali</b>: ${oth.join(', ')}</li>`:'')+(man.length?`<li><b>Jenis ditentukan evaluator</b>: ${man.join(', ')}</li>`:'');
   if(!h&&(add||unkList().length))h=`<div class="note" style="margin:0 0 10px;border-left:3px solid var(--accent,#2b6)"><b>Susunan data evaluasi</b><ol class="small" style="margin:6px 0 4px;padding-left:18px"></ol></div>`;
   if(add)h=h.replace('</ol>',add+'</ol>');const u=unkH();if(u){const i=h.lastIndexOf('</div>');h=h.slice(0,i)+u+h.slice(i);}}catch(e){console.warn('srcPanel2',e);}return h;};}
+
+/* v87g: Rekap Penerima Bantuan (Rekap 11) versi PDF dibaca per kolom dari posisi teks; tahap dikenali dari kaki halaman SIPD ("Penetapan RKPD", "APBD", "Perubahan") */
+async function penPdf(file){await needLib('pdf');const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;let colX=null,dae='',ta='',foot='';const rows=[];let cur=null;
+  const AK=/^5\.\d\.\d{2}\.\d{2}\.\d{3}\.\d{5}$/;
+  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();const L=[];
+    for(const it of tc.items){const t=String(it.str||'').trim();if(!t)continue;const x=it.transform[4],y=it.transform[5];if(/SIPD-RI: dicetak/i.test(t)){foot=foot||t;continue;}if(/^Halaman \d+$/.test(t))continue;
+      let l=L.find(l=>Math.abs(l.y-y)<2);if(!l)L.push(l={y,it:[]});l.it.push({x,t});}
+    L.sort((a,b)=>b.y-a.y);for(const l of L)l.it.sort((a,b)=>a.x-b.x);
+    for(const l of L){const tx=l.it.map(o=>o.t).join(' ');if(!dae){const m=tx.match(/PEMERINTAH\s+((?:KABUPATEN|KOTA)\s+[A-Z ]+)/);if(m)dae=normDaerah(m[1].trim());}if(!ta){const m=tx.match(/TAHUN ANGGARAN\s+(20\d\d)/);if(m)ta=m[1];}}
+    let st=-1;for(let j=0;j<L.length;j++){const l=L[j];const isStart=/^\d+$/.test(l.it[0].t)&&l.it.some(o=>AK.test(o.t));if(!isStart)continue;if(!colX&&l.it.length===19)colX=l.it.map(o=>o.x);if(st<0)st=j;}
+    if(!colX)continue;const col=x=>{let k=0;for(let c=0;c<colX.length;c++)if(colX[c]<=x+3)k=c;return k;};
+    const top=L.findIndex(l=>l.it.some(o=>/^Jumlah \(Rp\)$/.test(o.t)));
+    for(let j=Math.max(0,top+1);j<L.length;j++){const l=L[j];const isStart=/^\d+$/.test(l.it[0].t)&&l.it.some(o=>AK.test(o.t));if(isStart){cur={c:Array(19).fill('')};rows.push(cur);}if(!cur)continue;
+      for(const o of l.it){const k=col(o.x);cur.c[k]=(cur.c[k]?cur.c[k]+' ':'')+o.t;}}}
+  if(!colX||!rows.length)return null;const tahap=/RKPD/i.test(foot)?'rkpd':'apbd';
+  const R=rows.map(r=>({kode:r.c[11].trim(),u:r.c[13].trim(),nik:r.c[14].replace(/^-$/,'').trim(),al:r.c[16].replace(/^-$/,'').trim(),sub:r.c[8].trim(),skpd:r.c[2].trim(),v:num(r.c[18]),file:file.name,sh:'PDF',xr:0})).filter(r=>/^5\./.test(r.kode));
+  return {rows:R,daerah:dae,tahun:ta,tahap,foot};}
+FSTATE.includes('penPdf')||FSTATE.push('penPdf');
+{const _rdp=readDocFile;let added=0;readDocFile=async function(file){const d=await _rdp.apply(this,arguments);try{if(isPdf(file.name)&&/REKAP PENERIMA BANTUAN/i.test(String(d.text||'').slice(0,3000))){const pn=await penPdf(file);if(pn&&pn.rows.length){
+    S.files=S.files.filter(f=>f.name!==file.name+' (daftar dari PDF)');const f={id:FID++,name:file.name+' (daftar dari PDF)',penPdf:file.name,pen:pn,sheets:{PDF:{raw:[],txt:[],h:{r:0,span:1,s:0}}},sheet:'PDF',headerRow:0,span:1,headers:[],map:{},enabled:true,daerah:pn.daerah,tahun:pn.tahun,at:Date.now(),stats:{read:pn.rows.length,used:0,parents:0,skipped:0,zero:0,depth:0,penRows:pn.rows.length}};S.files.push(f);added++;
+    d.jenis=`Rekap Penerima Bantuan ${pn.tahap==='rkpd'?'tahap Penetapan RKPD':'APBD'} TA ${pn.tahun} (${pn.daerah}): ${pn.rows.length} penerima, dibaca sebagai daftar penerima`;d.penOk=1;}}}catch(e){console.warn('penPdf',e);}return d;};
+  const _hfp=handleFiles;handleFiles=async function(){added=0;const r=await _hfp.apply(this,arguments);if(added){added=0;rebuild();render();}return r;};}
+{const _pfp=processFile;processFile=function(f){if(f&&f.penPdf){f.stats={read:f.pen.rows.length,used:0,parents:0,skipped:0,zero:0,depth:0,penRows:f.pen.rows.length};return {rows:[],parentNames:{},leafNames:{}};}return _pfp.apply(this,arguments);};}
+{const _frp=fileReport;fileReport=function(f){if(f&&f.penPdf){const p=f.pen;return {kind:`Rekap Penerima Bantuan (PDF) ${p.tahap==='rkpd'?'tahap Penetapan RKPD':'APBD'} TA ${p.tahun}`,isi:[`${p.rows.length} penerima, jumlah ${fmtS(p.rows.reduce((s,r)=>s+r.v,0))}; tahap dikenali dari kaki halaman SIPD: ${esc(p.foot||'-')}`],pakai:[p.tahap==='rkpd'?'Pembanding penerima hibah yang tidak tercantum dalam RKPD':'Daftar penerima hibah dan bansos (BNBA, penerima berulang)'],warn:[],info:[],err:'',st:'ok',ds:[]};}return _frp.apply(this,arguments);};}
 
 rebuild();render();
 </script><!--/v39-->
