@@ -5645,6 +5645,42 @@ function mcuRows(){if(!C)return [];const sub=r=>/medical check|\bmcu\b/i.test(St
   if(!L.length)L=C.all.filter(r=>r.kode[0]==='5'&&sub(r)&&vR(r)&&/medical|check ?up|\bmcu\b/i.test([r.c&&r.c.nm,r.c&&r.c.sp,r.ur,r.ket].join(' '))&&!/^5\.1\.02\.01/.test(r.kode));return L;}
 function mcuSum(){return mcuRows().reduce((s,r)=>s+(vR(r)||0),0);}
 
+/* 36. v81: tahun daftar penerima (Rekap 11). Tahun dibaca dari kolom Tahun, lalu judul berkas, lalu nama berkas.
+   Bila lebih dari satu daftar mengaku tahun yang sama, dipakai daftar yang nilainya paling cocok dengan rincian belanja
+   hibah/bansos tahun berkenaan; daftar lain tidak ikut tabel SK (dicatat pada kartu berkas). */
+const _penFile81=penFile;penFile=function(f){const o=_penFile81.apply(this,arguments);if(!o)return o;try{const H=f.headers||[];const hasT=H.some(h=>h&&/^tahun$/.test(h))&&o.rows.length;
+  const T=(f.sheets[f.sheet].txt||[]).slice(0,Math.max(1,f.headerRow)).map(x=>(x||[]).join(' ')).join(' ');const ty=(T.match(/TAHUN(?:\s+ANGGARAN)?\s*:?\s*(20\d\d)/i)||[])[1]||(String(f.name).match(/(?:^|\D)(20\d\d)(?:\D|$)/)||[])[1]||'';
+  if(ty&&(!hasT||!o.tahun))o.tahun=ty;o.tySrc=hasT&&o.tahun?'kolom Tahun':ty?(T.match(/TAHUN(?:\s+ANGGARAN)?\s*:?\s*20\d\d/i)?'judul berkas':'nama berkas'):'tahun data';}catch(e){}return o;};
+function penFit(f){try{const by=new Map();for(const e of f.pen.rows){if(!/^5\.1\.0[56]/.test(e.kode))continue;const k=e.kode.split('.').slice(0,5).join('.');by.set(k,(by.get(k)||0)+e.v);}let tot=0,m=0;for(const [k,v] of by){const a=AG(k)||0;tot+=Math.max(v,a);m+=Math.min(v,a);}return tot?m/tot:0;}catch(e){return 0;}}
+const _PEN81=PEN;PEN=function(tahap,ta){const d=dsInfo().daerah;penDup();const F=S.files.filter(f=>f.enabled&&f.pen&&!f.penDup&&f.pen.tahap===tahap&&String(f.pen.tahun)===String(ta)&&(!f.pen.daerah||f.pen.daerah===d));
+  for(const f of S.files)if(f.pen&&f._penX&&f._penX.ta===String(ta))f._penX=null;
+  if(tahap==='apbd'&&String(ta)===String(+dsInfo().ta-1)){const r=_PEN81.apply(this,arguments);if(r)return r;const X=S.files.filter(f=>f.enabled&&f.pen&&f._penX&&f._penX.ta===String(+ta+1));if(X.length){const L=[];for(const f of X)L.push(...f.pen.rows);return L;}return null;}
+  if(F.length<2||String(ta)!==String(dsInfo().ta)||tahap!=='apbd')return _PEN81.apply(this,arguments);
+  const sc=F.map(f=>({f,s:penFit(f)})).sort((a,b)=>b.s-a.s);const best=sc[0].s;if(!(best>=.5))return _PEN81.apply(this,arguments);
+  const keep=sc.filter(x=>x.s>=best-.15);for(const x of sc)if(!keep.includes(x))x.f._penX={ta:String(ta),msg:`Daftar penerima ini diberi tahun ${ta}, tetapi nilainya hanya ${pct(x.s,0)} cocok dengan rincian belanja hibah/bansos TA ${ta} (daftar “${sc[0].f.name}” ${pct(best,0)}). Tidak dipakai pada tabel TA ${ta}; dipakai sebagai pembanding penerima berulang TA ${ta-1}. Bila keliru, perbaiki tahun pada nama atau judul berkas.`};
+  const L=[];for(const x of keep)L.push(...x.f.pen.rows);return L.length?L:null;};
+const _fr81=fileReport;fileReport=function(f){const o=_fr81.apply(this,arguments);try{if(f.pen){o.isi.push(`Tahun dibaca dari ${f.pen.tySrc||'tahun data'}`);if(f._penX)o.warn.push(f._penX.msg);}}catch(e){}return o;};
+
+/* 37. v81: Lampiran I Perda APBD dan Lampiran I Perkada Penjabaran sebagai data dasar total APBD; Rekap SIPD sebagai rincian.
+   Angka rincian, rumus, dan tabel SK tetap dari Rekap; Lampiran I dipakai untuk rekonsiliasi dan peringatan bila tidak sama. */
+const _rkText81=ringkasanText;ringkasanText=function(T){const a=_rkText81(T);if(a)return a;const t=String(T||'');if(!/RINGKASAN\s+PENJABARAN/i.test(t.slice(0,3000)))return null;const b=_rkText81(t.replace(/RINGKASAN\s+PENJABARAN\s+(PERUBAHAN\s+)?(ANGGARAN PENDAPATAN DAN BELANJA DAERAH|APBD)/i,(m,p)=>'RINGKASAN '+(p||'')+'APBD'));if(b)b.pj=1;return b;};
+function l1Sheet(f){if(!f.sheets)return null;for(const sh of Object.values(f.sheets)){const T=sh.txt||[],R=sh.raw||T;const top=T.slice(0,12).map(x=>(x||[]).join(' ')).join(' ').toUpperCase();if(!/RINGKASAN\s+(PENJABARAN\s+)?(PERUBAHAN\s+)?(APBD|ANGGARAN PENDAPATAN)|LAPORAN REALISASI ANGGARAN/.test(top))continue;
+  const fm=x=>typeof x==='number'?x.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2}):String(x??'').trim();
+  const lines=T.map((row,i)=>(row||[]).map((x,j)=>fm(typeof (R[i]||[])[j]==='number'?R[i][j]:x)).filter(Boolean).join(' ')).join('\n');const rk=ringkasanText(lines);if(rk){rk.pj=rk.pj||/PENJABARAN/.test(top)?1:0;return rk;}}return null;}
+FSTATE.push('l1');
+const _proc81=processFile;processFile=function(f){try{const l1=l1Sheet(f);if(l1){f.l1=l1;f.tags=null;f.stats={read:Object.keys(l1.d[l1.ta]||{}).length,used:0,parents:0,skipped:0,zero:0,depth:0};return {rows:[],parentNames:{},leafNames:{}};}f.l1=null;}catch(e){console.warn('l1',e);}return _proc81.apply(this,arguments);};
+function l1Base(){const di=dsInfo(),J=jenis();const tg=J==='perubahan'?'perubahan':J==='lpj'?'realisasi':'murni';const ok=x=>x&&String(x.ta)===String(J==='lpj'?di.ta:di.ta)&&x.tahap===tg&&(!x.daerah||norm(x.daerah)===norm(di.daerah));
+  const L=[...S.files.filter(f=>f.enabled&&f.l1&&ok(f.l1)).map(f=>({n:f.name,rk:f.l1})),...(S.docs||[]).filter(d=>!d.dupOf&&ok(d.rk)).map(d=>({n:d.name,rk:d.rk}))];if(!L.length)return null;L.sort((a,b)=>(a.rk.pj||0)-(b.rk.pj||0));const x=L[0];return {n:x.n,pj:x.rk.pj,D:x.rk.d[x.rk.ta]||{},all:L.map(y=>y.n)};}
+function l1Rekon(){try{const b=l1Base();if(!b||!C)return null;const re=jenis()==='lpj';const ks=Object.keys(b.D).filter(k=>/^[456]/.test(k)&&k.split('.').length<=2).sort(cmpKode);
+  const rows=ks.map(k=>{const a=re?(b.D[k].r||b.D[k].a):b.D[k].a,s=AG(k)||0;return {k,u:nm(k)||k,a,s,d:s-a};}).filter(r=>r.a||r.s);return {b,rows,bad:rows.filter(r=>Math.abs(r.d)>1)};}catch(e){return null;}}
+function rekonH(){const R=l1Rekon();if(!R)return '';const {b,rows,bad}=R;const nm1=b.pj?'Lampiran I Perkada Penjabaran':'Lampiran I Perda/Raperda APBD';
+  return `<details class="note" style="margin:0 0 10px;border-left:3px solid var(--${bad.length?'bad':'ok'})" ${bad.length?'open':''}><summary><b>Data dasar: ${nm1}</b> (${esc(b.n)}). ${bad.length?`Belum sesuai: ${bad.length} pos berbeda dengan Rekap SIPD. Angka rincian tetap dari Rekap; periksa berkas Rekap yang kurang, ganda, atau berbeda tahap.`:'Sesuai: total pendapatan, belanja, dan pembiayaan pada Rekap SIPD sama dengan Lampiran I.'}</summary>
+  <div class="tw" style="margin-top:6px"><table class="small"><thead><tr><th>Kode</th><th>Uraian</th><th class="r">Lampiran I</th><th class="r">Rekap SIPD</th><th class="r">Selisih</th><th>Status</th></tr></thead><tbody>${rows.map(r=>`<tr${r.k.length===1?' style="font-weight:600"':''}><td>${esc(r.k)}</td><td>${esc(r.u)}</td><td class="r">${fmt(r.a)}</td><td class="r">${fmt(r.s)}</td><td class="r">${Math.abs(r.d)>1?fmt(r.d):'0'}</td><td>${Math.abs(r.d)>1?'Belum sesuai':'Sesuai'}</td></tr>`).join('')}</tbody></table></div></details>`;}
+const _wajarH81=wajarH;wajarH=function(){return rekonH()+_wajarH81.apply(this,arguments);};
+const _wajarCek81=wajarCek;wajarCek=function(){const w=_wajarCek81.apply(this,arguments);return w;};
+const _wi81=workItems;workItems=function(){if(C&&C._wk)return C._wk;const W=_wi81.apply(this,arguments);try{const R=l1Rekon();if(R&&R.bad.length)W.push({id:'L1-'+h6(R.bad.map(r=>r.k).join()),kat:'Kekurangan dokumen',masalah:`Rekap SIPD belum sama dengan Lampiran I (${R.bad.map(r=>`${r.k} selisih ${fmtS(r.d)}`).slice(0,4).join('; ')})`,nilai:R.bad.reduce((s,r)=>s+Math.abs(r.d),0),tabel:'Beranda, Data dasar Lampiran I',kes:'Perlu data',hasil:'Perlu dicek',next:'Lengkapi atau matikan berkas Rekap yang kurang/ganda, atau pastikan tahap berkas sama dengan Lampiran I',go:{tab:'data'},sev:'tinggi'});}catch(e){}return W;};
+const _fr81b=fileReport;fileReport=function(f){if(f.l1){const D=f.l1.d[f.l1.ta]||{};const o={kind:f.l1.pj?'Lampiran I Perkada Penjabaran APBD (ringkasan)':'Lampiran I Perda/Raperda APBD (ringkasan)',isi:[`${esc(f.l1.daerah||'')} TA ${f.l1.ta}: pendapatan ${fmtS((D['4']||{}).a||0)}, belanja ${fmtS((D['5']||{}).a||0)}`],pakai:['Data dasar total APBD: Rekap SIPD dicocokkan dengan lampiran ini (Beranda); tidak ditambahkan ke angka APBD'],warn:[],info:[],err:'',st:'ok',ds:[]};try{const R=l1Rekon();if(R&&R.b.n===f.name&&R.bad.length)o.warn.push(`Rekap SIPD belum sama pada ${R.bad.length} pos.`);}catch(e){}return o;}return _fr81b.apply(this,arguments);};
+
 rebuild();render();
 </script><!--/v39-->
 
