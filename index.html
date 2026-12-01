@@ -190,7 +190,7 @@ details summary{cursor:pointer;font-weight:600}
 
 <header class="top">
   <div class="wrap topin">
-    <div class="brandw"><span id="logoL" class="logo"></span><div class="brand"><b>E-KINERJA KEUANGAN KABUPATEN/KOTA</b><span>Provinsi Nusa Tenggara Barat · Bina Evaluasi Keuangan Kabupaten/Kota · <span id="appVer">Versi 118 (1 Desember 2026)</span></span></div><span id="logoR" class="logo"></span></div><input type="file" id="logoIn" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
+    <div class="brandw"><span id="logoL" class="logo"></span><div class="brand"><b>E-KINERJA KEUANGAN KABUPATEN/KOTA</b><span>Provinsi Nusa Tenggara Barat · Bina Evaluasi Keuangan Kabupaten/Kota · <span id="appVer">Versi 119 (1 Desember 2026)</span></span></div><span id="logoR" class="logo"></span></div><input type="file" id="logoIn" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
     <div class="ctrls">
       <label class="f">Daerah · tahun<select id="selDs"></select></label>
       <label class="f">Perangkat Daerah<select id="selSkpd"></select></label>
@@ -504,7 +504,7 @@ function kelengkapan(){const di=dsInfo(),ta=+di.ta||(new Date().getFullYear()+1)
   if(J!=='lpj')add(!!PEN('apbd',ta-1),`Penerima hibah dan bansos APBD Perubahan TA ${ta-1} (bila belum ada perubahan: APBD murni TA ${ta-1})`,`Rekap_Penerima_Bantuan SIPD TA ${ta-1} tahap Perubahan APBD`,'Hibah dan bansos yang diberikan terus-menerus/berulang (Belanja Hibah butir 2, Belanja Bantuan Sosial butir 2)');
   add(hasRK()||[1,2,3,4].every(i=>histC(ta-i)),`Data tren TA ${ta-4}–${ta-1} (anggaran dan realisasi)`,'Berkas SIPD "Rangkuman Data Keuangan Pemda" (lembar Tren Pendapatan/Belanja/Pembiayaan) atau LRA/APBD tiap tahun','Tabel tren pendapatan, belanja, dan pembiayaan di Kepgub; tren multi-tahun dan objek pajak di Laporan & Statistik');
   add(!!histC(ta-1),`Rincian APBD ${J==='lpj'?'':'Perubahan '}TA ${ta-1}`,`Rekap 17 SIPD TA ${ta-1}${J==='lpj'?'':' tahap Perubahan'} (nama daerah sama)`,'Pembanding tahun lalu, kenaikan/penurunan belanja, tren, penerima berulang bila daftar penerima tidak ada');
-  add([1,2,3,4].every(i=>histC(ta-i)),`Data APBD dan realisasi TA ${ta-4}–${ta-1}`,'Ekspor yang sama (Rekap 17/LRA) untuk 4 tahun sebelumnya','Tren 5 tahun pendapatan, belanja, dan pembiayaan; kewajaran target PAD',0);
+  add([1,2,3,4].every(i=>histC(ta-i))||hasRK(),`Data APBD dan realisasi TA ${ta-4}–${ta-1}`,'Ekspor yang sama (Rekap 17/LRA) untuk 4 tahun sebelumnya','Tren 5 tahun pendapatan, belanja, dan pembiayaan; kewajaran target PAD',0);
   if(J!=='lpj')add(!!(S.doc.lkpdSilpa||histC(ta-1)&&histC(ta-1).hasR),`Realisasi/LKPD TA ${ta-1} (SiLPA)`,'LRA atau LKPD (audited bila sudah ada)','Kewajaran SiLPA tahun sebelumnya',0);
   if(J==='lpj')add(!!S.doc.opini,`Opini dan temuan LHP BPK atas LKPD TA ${ta}`,'Isi panel LHP BPK','Bab kesesuaian dengan temuan LHP BPK');
   if(J!=='lpj'){grp('C. Laporan PDF SIPD RI (angka resmi mandatory spending, penggunaan pajak, dan tematik)');
@@ -518,9 +518,9 @@ function kelengkapan(){const di=dsInfo(),ta=+di.ta||(new Date().getFullYear()+1)
   grp('E. Referensi perhitungan');
   if(J!=='lpj'&&!di.kota)add(!!(docV('tkdDau')||docV('tkdDbh')),`Rancangan Alokasi TKD TA ${ta} (DAU, DBH, DD, DAK)`,'Excel Alokasi TKD dari DJPK, atau isi panel','Pembanding pendapatan transfer dan ADD berdasarkan TKD');
   if(J!=='lpj')add(!!dvS('tkdNo'),'Nomor dan tanggal surat Rancangan Alokasi TKD','Isi panel','Narasi pendapatan transfer dan ADD',0);
-  if(J==='murni'){add(anyF(x=>x.plan&&x.plan.tahap==='rkpd'),'Pagu per sub kegiatan tahap RKPD','Rekap 17 SIPD dicetak pada tahap RKPD (Cetak Rekap 17, pilih tahap RKPD)','Kolom RKPD pada tabel Konsistensi Sub Kegiatan',0);add(anyF(x=>x.plan&&x.plan.tahap==='kuappas'),'Pagu per sub kegiatan tahap KUA-PPAS','Rekap 17 SIPD dicetak pada tahap KUA-PPAS (Cetak Rekap 17, pilih tahap KUA dan PPAS atau Penetapan KUA-PPAS)','Kolom KUA-PPAS pada tabel Konsistensi Sub Kegiatan',0);}
-  if(J!=='lpj')add(anyF(x=>x.kons),'Analisis Konsistensi Perencanaan & Penganggaran SIPD',`Rekap_Analisis_Konsistensi${J==='perubahan'?'_Perubahan':''} SIPD`,'Tabel jumlah program, kegiatan, sub kegiatan RKPD/KUA-PPAS/RAPBD',0);
-  add(!!S.doc.kkd||(kkdCalc(ta)||{}).src==='panel','Kelompok kemampuan keuangan daerah (tinggi/sedang/rendah)',`Isi panel Isian dokumen: kelompok, atau PAD, DBH, DAU, dan belanja pegawai ASN realisasi TA ${ta-2} (Peraturan Menteri Dalam Negeri Nomor 62 Tahun 2017 Pasal 3–5)${kkdCalc(ta)?`; sementara dihitung dari Rangkuman SIPD: ${kkdCalc(ta).kk}`:''}`,'Tunjangan komunikasi intensif, reses, dan dana operasional pimpinan DPRD');
+  const L8=anyF(x=>x.l8&&(!x.l8.ta||String(x.l8.ta)===String(ta)));if(J==='murni'){add(anyF(x=>x.plan&&x.plan.tahap==='rkpd')||L8,'Pagu per sub kegiatan tahap RKPD','Rekap 17 SIPD dicetak pada tahap RKPD (Cetak Rekap 17, pilih tahap RKPD), atau Lampiran VIII Perda APBD (kolom RKPD dan PPAS)','Kolom RKPD pada tabel Konsistensi Sub Kegiatan',0);add(anyF(x=>x.plan&&x.plan.tahap==='kuappas')||L8,'Pagu per sub kegiatan tahap KUA-PPAS','Rekap 17 SIPD dicetak pada tahap KUA-PPAS (Cetak Rekap 17, pilih tahap KUA dan PPAS atau Penetapan KUA-PPAS), atau Lampiran VIII Perda APBD','Kolom KUA-PPAS pada tabel Konsistensi Sub Kegiatan',0);}
+  if(J!=='lpj')add(anyF(x=>x.kons)||L8,'Analisis Konsistensi Perencanaan & Penganggaran SIPD',`Rekap_Analisis_Konsistensi${J==='perubahan'?'_Perubahan':''} SIPD`,'Tabel jumlah program, kegiatan, sub kegiatan RKPD/KUA-PPAS/RAPBD',0);
+  add(!!S.doc.kkd||!!kkdCalc(ta),'Kelompok kemampuan keuangan daerah (tinggi/sedang/rendah)',`Isi panel Isian dokumen: kelompok, atau PAD, DBH, DAU, dan belanja pegawai ASN realisasi TA ${ta-2} (Peraturan Menteri Dalam Negeri Nomor 62 Tahun 2017 Pasal 3–5)${kkdCalc(ta)?`; sementara dihitung dari Rangkuman SIPD: ${kkdCalc(ta).kk}`:''}`,'Tunjangan komunikasi intensif, reses, dan dana operasional pimpinan DPRD');
   add(!!docV('tkdBhp'),'Estimasi bagi hasil pajak provinsi','Isi panel (surat Bapenda NTB)','Pendapatan transfer antardaerah',0);
   add(false,'Kewajiban iuran jaminan kesehatan pemerintah daerah','Surat atau berita acara rekonsiliasi BPJS Kesehatan; angka diketik pada draf SK (kolom kuning)','Tabel kewajiban iuran jaminan kesehatan',0);
   if(J==='lpj'){add((S.docs||[]).some(d=>/pertanggungjawaban/i.test(d.name||'')),`Raperda Pertanggungjawaban APBD TA ${ta} beserta lampirannya`,'Unggah PDF Raperda/lampiran, atau ketik pada draf SK (kolom kuning)','Tabel kesesuaian pagu, nomenklatur, struktur, dan legalitas penyajian');
@@ -6177,7 +6177,7 @@ async function penPdf(file){await needLib('pdf');const doc=await pdfjsLib.getDoc
     if(!colX)continue;const col=x=>{let k=0;for(let c=0;c<colX.length;c++)if(colX[c]<=x+3)k=c;return k;};
     const top=L.findIndex(l=>l.it.some(o=>/^Jumlah \(Rp\)$/.test(o.t)));
     for(let j=Math.max(0,top+1);j<L.length;j++){const l=L[j];const isStart=/^\d+$/.test(l.it[0].t)&&l.it.some(o=>AK.test(o.t));if(isStart){cur={c:Array(19).fill('')};rows.push(cur);}if(!cur)continue;
-      for(const o of l.it){const k=col(o.x);cur.c[k]=(cur.c[k]?cur.c[k]+' ':'')+o.t;}}}
+      for(const o of l.it){const k=/^\d{1,3}(\.\d{3})*,\d{2}$/.test(o.t)&&o.x>colX[15]?18:col(o.x);cur.c[k]=(cur.c[k]?cur.c[k]+' ':'')+o.t;}}}
   if(!colX||!rows.length)return null;const tahap=/RKPD/i.test(foot)?'rkpd':'apbd';
   const R=rows.map(r=>({kode:r.c[11].trim(),u:r.c[13].trim(),nik:r.c[14].replace(/^-$/,'').trim(),al:r.c[16].replace(/^-$/,'').trim(),sub:r.c[8].trim(),skpd:r.c[2].trim(),v:num(r.c[18]),file:file.name,sh:'PDF',xr:0})).filter(r=>/^5\./.test(r.kode));
   return {rows:R,daerah:dae,tahun:ta,tahap,foot};}
@@ -6952,6 +6952,24 @@ function tahSipdNote(){try{if(JADSIPD())return '';const L=tahSipdInfo();const ba
 /* v87ab: Daftar Temuan PDF ringkas: dasar hukum disingkat ke rujukan pasal (kutipan lengkap tetap di Excel), kolom isi ketentuan dan arahan pembinaan tidak diulang per baris */
 function dhRingkas(t){const P=String(t||'').split(/;\s+|\n+/).map(x=>x.trim()).filter(Boolean);const out=[];for(const x of P){const m=x.replace(/\s*\([^)]*Lembaran[^)]*\)/g,'').replace(/\s+tentang\s+[^,;]+/i,'');if(!out.some(y=>y===m))out.push(m);if(out.length>=2)break;}let r=out.join('; ');if(r.length>260)r=r.slice(0,r.lastIndexOf(' ',255))+' …';return r+(P.length>out.length?'; dan ketentuan lainnya (lihat kertas kerja)':'');}
 function temuanPdfTSV(){const L=temuanRows(),c=s=>String(s??'').replace(/[\t\n\r]+/g,' ');return [['No','Tingkat','Aspek','Kode rekening','Uraian','SKPD','Sub kegiatan','Nilai (Rp)','Keterangan','Rekomendasi','Dasar hukum'].join('\t'),...L.map((r,i)=>[i+1,r.sev,r.aspek,r.kode,r.ur,r.skpd,r.sub,Math.round(r.nilai||0),r.ket,r.sar||r.rek||'',dhRingkas(r.dasar)].map(c).join('\t'))].join('\n');}
+</script><script>
+/* v87ac: Rekap 11 tahap RKPD. (1) Daftar Excel yang isinya sama dengan daftar tahap RKPD (PDF berkaki halaman "Penetapan RKPD") ikut ditandai tahap RKPD. (2) Bila tidak ada daftar bertanda RKPD, daftar TA berkenaan yang dikenali sebagai tahap lain (nilai tidak cocok dengan rincian belanja) dipakai sebagai pembanding tahap RKPD. */
+{const _P2=PEN;PEN=function(tahap,ta){
+  try{const R=S.files.filter(f=>f.enabled&&f.pen&&f.pen.tahap==='rkpd');for(const f of S.files){if(!f.enabled||!f.pen||f.pen.tahap!=='apbd'||f._penRk)continue;const tot=f.pen.rows.reduce((s,e)=>s+e.v,0);
+      const m=R.find(r=>String(r.pen.tahun)===String(f.pen.tahun)&&r.pen.rows.length===f.pen.rows.length&&Math.abs(r.pen.rows.reduce((s,e)=>s+e.v,0)-tot)<=Math.max(1,tot*.005));if(m){f._penRk=m.name;f.pen.tahap='rkpd';f.pen.tahapSrc='sama dengan '+m.name;}}}catch(e){}
+  let L=_P2.apply(this,arguments);if(L||tahap!=='rkpd')return L;
+  try{_P2('apbd',ta);const X=S.files.filter(f=>f.enabled&&f.pen&&f._penX&&f._penX.ta===String(ta)&&f.pen.tahap==='apbd');if(X.length){L=[];for(const f of X){L.push(...f.pen.rows);f._penRkAlt=1;}return L.length?L:null;}}catch(e){}return null;};}
+{const _fr=fileReport;fileReport=function(f){const o=_fr.apply(this,arguments);try{if(f.pen&&f._penRk)o.isi.push(`Isi sama dengan daftar tahap Penetapan RKPD “${f._penRk}”, sehingga dipakai sebagai daftar tahap RKPD`);else if(f.pen&&f._penRkAlt)o.isi.push('Dipakai sebagai pembanding tahap RKPD karena tidak ada daftar yang bertanda tahap RKPD');}catch(e){}return o;};}
+/* audit kelengkapan: setiap berkas yang terbaca harus mencentang butir kelengkapan yang sesuai */
+function kelAudit(){const di=dsInfo(),ta=+di.ta,J=jenis();const K=kelengkapan();const ok=re=>K.some(x=>x.ok&&re.test(x.item));const has=re=>K.some(x=>re.test(x.item));const out=[];
+  const chk=(f,re,lbl)=>{if(has(re)&&!ok(re))out.push({f:f.name,item:lbl});};const D=norm(normDaerah(di.daerah||''));const sameD=x=>!x||norm(normDaerah(x))===D;
+  for(const f of S.files){if(!f.enabled||f.sample)continue;
+    if(f.pen&&sameD(f.pen.daerah)&&!f.penDup){const t=String(f.pen.tahun);if(t===String(ta)&&f.pen.tahap==='apbd'&&!f._penX)chk(f,/^Daftar penerima hibah dan bansos TA/,'Daftar penerima hibah dan bansos');if(t===String(ta)&&(f.pen.tahap==='rkpd'||f._penX))chk(f,/Penerima bantuan pada Penetapan RKPD/,'Penerima bantuan Penetapan RKPD');if(t===String(ta-1))chk(f,/Penerima hibah dan bansos APBD Perubahan TA/,'Penerima hibah dan bansos TA sebelumnya');}
+    if(f.jad)chk(f,/Rekap Jadwal tahapan SIPD/,'Rekap Jadwal tahapan SIPD');
+    if(f.plan&&f.plan.tahap==='rkpd')chk(f,/Pagu per sub kegiatan tahap RKPD/,'Pagu tahap RKPD');if(f.plan&&f.plan.tahap==='kuappas')chk(f,/Pagu per sub kegiatan tahap KUA-PPAS/,'Pagu tahap KUA-PPAS');
+    if(f.ssh)chk(f,/Standar harga satuan/,'Standar harga satuan');if(f.l8){chk(f,/Pagu per sub kegiatan tahap RKPD/,'Pagu tahap RKPD (Lampiran VIII)');chk(f,/Analisis Konsistensi/,'Konsistensi RKPD, KUA-PPAS, APBD (Lampiran VIII)');}if(f.rs||/rangkuman data keuangan/i.test(f.name))chk(f,/Kelompok kemampuan keuangan daerah/,'Kelompok kemampuan keuangan daerah (Rangkuman)');if(f.nomF||f.nom)chk(f,/Nomenklatur sub kegiatan/,'Nomenklatur sub kegiatan');if(f.ind)chk(f,/Indikator kinerja program/,'Indikator kinerja');}
+  for(const d of (S.docs||[])){const u=(d.used||[]).join(' ');if(/sipd_(pendidikan|bipp|pengawasan|diklat)/.test(u)&&!/kosong|belum ada/i.test(d.jenis||''))chk(d,/Mandatory Spending/,'Rekapitulasi Belanja Mandatory Spending');}
+  return out;}
 </script>
 
 
