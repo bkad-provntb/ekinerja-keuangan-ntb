@@ -190,7 +190,7 @@ details summary{cursor:pointer;font-weight:600}
 
 <header class="top">
   <div class="wrap topin">
-    <div class="brandw"><span id="logoL" class="logo"></span><div class="brand"><b>E-KINERJA KEUANGAN KABUPATEN/KOTA</b><span>Provinsi Nusa Tenggara Barat · Bina Evaluasi Keuangan Kabupaten/Kota · <span id="appVer">Versi 119 (1 Desember 2026)</span></span></div><span id="logoR" class="logo"></span></div><input type="file" id="logoIn" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
+    <div class="brandw"><span id="logoL" class="logo"></span><div class="brand"><b>E-KINERJA KEUANGAN KABUPATEN/KOTA</b><span>Provinsi Nusa Tenggara Barat · Bina Evaluasi Keuangan Kabupaten/Kota · <span id="appVer">Versi 120 (1 Desember 2026)</span></span></div><span id="logoR" class="logo"></span></div><input type="file" id="logoIn" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
     <div class="ctrls">
       <label class="f">Daerah · tahun<select id="selDs"></select></label>
       <label class="f">Perangkat Daerah<select id="selSkpd"></select></label>
@@ -6970,6 +6970,13 @@ function kelAudit(){const di=dsInfo(),ta=+di.ta,J=jenis();const K=kelengkapan();
     if(f.ssh)chk(f,/Standar harga satuan/,'Standar harga satuan');if(f.l8){chk(f,/Pagu per sub kegiatan tahap RKPD/,'Pagu tahap RKPD (Lampiran VIII)');chk(f,/Analisis Konsistensi/,'Konsistensi RKPD, KUA-PPAS, APBD (Lampiran VIII)');}if(f.rs||/rangkuman data keuangan/i.test(f.name))chk(f,/Kelompok kemampuan keuangan daerah/,'Kelompok kemampuan keuangan daerah (Rangkuman)');if(f.nomF||f.nom)chk(f,/Nomenklatur sub kegiatan/,'Nomenklatur sub kegiatan');if(f.ind)chk(f,/Indikator kinerja program/,'Indikator kinerja');}
   for(const d of (S.docs||[])){const u=(d.used||[]).join(' ');if(/sipd_(pendidikan|bipp|pengawasan|diklat)/.test(u)&&!/kosong|belum ada/i.test(d.jenis||''))chk(d,/Mandatory Spending/,'Rekapitulasi Belanja Mandatory Spending');}
   return out;}
+</script>
+<script>
+/* v120: jenis layanan SPM Pendidikan menurut kode kegiatan (pola Lampiran Tematik SIPD): 1.01.02.2.01/2.02 = Pendidikan Dasar, 2.03 = PAUD, 2.04 = Kesetaraan, program 1.01.04 (pendidik dan tenaga kependidikan lintas jenjang) = Pendidikan Dasar */
+{const _j=spmJj;spmJj=function(r){const m=[r.subkode,r.sub,r.kodeSub].join(' ').match(/\b1\.01\.(\d{2})\.2\.(\d{2})\.\d{4}\b/);
+  if(m){if(m[1]==='02'){const k={'01':SPM_JJ[2],'02':SPM_JJ[2],'03':SPM_JJ[1],'04':SPM_JJ[3]}[m[2]];if(k)return k;}if(m[1]==='04')return SPM_JJ[2];}
+  const t=norm([r.keg,r.sub,subN(r)].join(' '));const a=/anak usia dini|\bpaud\b|taman kanak/.test(t),b=/kesetaraan|nonformal|non formal/.test(t),c=/sekolah dasar|sekolah menengah pertama|\bsd\b|\bsmp\b|pendidikan dasar/.test(t);
+  if(c&&(a||b))return SPM_JJ[2];return _j(r);};}
 </script>
 
 
