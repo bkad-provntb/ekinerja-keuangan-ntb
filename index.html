@@ -190,7 +190,7 @@ details summary{cursor:pointer;font-weight:600}
 
 <header class="top">
   <div class="wrap topin">
-    <div class="brandw"><span id="logoL" class="logo"></span><div class="brand"><b>E-KINERJA KEUANGAN KABUPATEN/KOTA</b><span>Provinsi Nusa Tenggara Barat · Bina Evaluasi Keuangan Kabupaten/Kota · <span id="appVer">Versi 112 (1 Desember 2026)</span></span></div><span id="logoR" class="logo"></span></div><input type="file" id="logoIn" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
+    <div class="brandw"><span id="logoL" class="logo"></span><div class="brand"><b>E-KINERJA KEUANGAN KABUPATEN/KOTA</b><span>Provinsi Nusa Tenggara Barat · Bina Evaluasi Keuangan Kabupaten/Kota · <span id="appVer">Versi 113 (1 Desember 2026)</span></span></div><span id="logoR" class="logo"></span></div><input type="file" id="logoIn" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
     <div class="ctrls">
       <label class="f">Daerah · tahun<select id="selDs"></select></label>
       <label class="f">Perangkat Daerah<select id="selSkpd"></select></label>
@@ -6770,6 +6770,9 @@ function xcTabCmp(){const hs=XC_HH.sk,hk=XC_HH.kk;if(!hs||!hk)return null;const 
 function xcUnmapped(){try{const M=rsCmp();if(!M)return [];const out=[];for(const x of M.L){if(x.a)continue;const it=x.it||{};const ur=it.ur||'';if(/\bJKN\b|JKK|JKM/i.test(ur))continue;
   let cov='Aplikasi belum memiliki uji tersendiri; periksa langsung pada Rangkuman SIPD dan rincian belanja.';
   if(/komunikasi intensif|reses|operasional pimpinan|uang representasi|tunjangan jabatan|tunjangan keluarga|tunjangan beras/i.test(ur)&&/DPRD/i.test(it.sec||'DPRD'))cov='Dihitung aplikasi pada tabel hak keuangan DPRD menurut kelompok kemampuan keuangan daerah (sheet Perhitungan KKD); cocokkan dengan selisih SIPD.';
+  else if(/penunjang operasional|dana operasional/i.test(ur)&&/KDH|kepala daerah/i.test(ur+' '+(it.sec||'')))cov='Dimuat pada draf SK dan kertas kerja bagian hak keuangan KDH/WKDH butir b (Dana Operasional KDH/WKDH, paling rendah Rp600.000.000,00 dan paling tinggi 0,15% dari target PAD sesuai Pasal 9 ayat (2) huruf f PP 109/2000, pola SK contoh); SIPD memakai target PAD berjenjang, jadi angka seharusnya dapat berbeda.';
+  else if(/gaji/i.test(ur)&&/KDH|kepala daerah/i.test(ur+' '+(it.sec||'')))cov='Dimuat pada draf SK dan kertas kerja bagian hak keuangan KDH/WKDH butir a (gaji pokok 14 bulan, pola SK contoh).';
+  else if(/komposisi belanja operasional|penunjang\)? perangkat daerah|proporsi belanja/i.test(ur))cov='Dimuat pada draf SK dan kertas kerja tabel Belanja Pokok dan Penunjang dalam Sub Kegiatan (pola SK contoh, per sub kegiatan); SIPD menilai per SKPD sebagai pembanding.';
   else if(/^SPM\b/i.test(ur))cov='Diuji aplikasi pada tabel SPM; jenis layanan yang menurut SIPD belum dianggarkan perlu dicek pada rincian sub kegiatan.';
   else if(/Kesesuaian RKPD/i.test(ur))cov='Diuji aplikasi pada Tabel 68-69 kertas kerja (konsistensi program, kegiatan, dan sub kegiatan).';
   const det=[it.ket,it.tidak?('belum dianggarkan: '+it.tidak):'',it.sel?('selisih '+fmtS(it.sel)):'',it.seh?('seharusnya '+fmtS(it.seh)):''].filter(Boolean).join('; ');
