@@ -190,7 +190,7 @@ details summary{cursor:pointer;font-weight:600}
 
 <header class="top">
   <div class="wrap topin">
-    <div class="brandw"><span id="logoL" class="logo"></span><div class="brand"><b>E-KINERJA KEUANGAN KABUPATEN/KOTA</b><span>Provinsi Nusa Tenggara Barat · Bina Evaluasi Keuangan Kabupaten/Kota · <span id="appVer">Versi 126 (2 Desember 2026)</span></span></div><span id="logoR" class="logo"></span></div><input type="file" id="logoIn" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
+    <div class="brandw"><span id="logoL" class="logo"></span><div class="brand"><b>E-KINERJA KEUANGAN KABUPATEN/KOTA</b><span>Provinsi Nusa Tenggara Barat · Bina Evaluasi Keuangan Kabupaten/Kota · <span id="appVer">Versi 127 (2 Desember 2026)</span></span></div><span id="logoR" class="logo"></span></div><input type="file" id="logoIn" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
     <div class="ctrls">
       <label class="f">Daerah · tahun<select id="selDs"></select></label>
       <label class="f">Perangkat Daerah<select id="selSkpd"></select></label>
@@ -3654,7 +3654,7 @@ function sheetName(t,J,used){const di=dsInfo();const sh=slug(t.title).replace(ne
 function xlCell(c){if(c==null)return {v:''};if(typeof c==='number')return {v:c,num:1};if(typeof c==='object'){const s=c.h!=null?txtOf(c.h):String(c.t??'');const ph=/class="ph"/.test(c.h||'');const p=pctNum(s);return p!=null?{v:p,pct:1,cs:c.cs,ph}:{v:s,cs:c.cs,ph};}
   const p=pctNum(c);if(p!=null)return {v:p,pct:1};return {v:String(c)};}
 async function kkXlsx(){await needLib('xl');const wb=new ExcelJS.Workbook();wb.creator='E-Kinerja Keuangan Kab/Kota NTB';const J=jenis();
-  const {di,X,F,U,body}=withDoc(()=>{const m=skModel();try{for(const t of m.X.list)t._calc=kkCalc(t);}catch(e){}return {...m,U:ujiMutu()};});const used=new Set();const FN='Bookman Old Style',FS=J==='lpj'?11:9;
+  const {di,X,F,U,body}=withDoc(()=>{const m=skModel();try{for(const t of m.X.list)t._calc=kkCalc(t);}catch(e){}try{arahKK(m.X.list);}catch(e){}return {...m,U:ujiMutu()};});const used=new Set();const FN='Bookman Old Style',FS=J==='lpj'?11:9;
   const thin={style:'thin',color:{argb:'FF000000'}};const B4={top:thin,left:thin,bottom:thin,right:thin};
   for(const t of X.list){const ws=wb.addWorksheet(sheetName(t,J,used),{views:[{showGridLines:false}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9}});
     const hd=Array.isArray(t.head[0])?t.head:[t.head];const ncol=Math.max(...hd.map(r=>r.reduce((s,h)=>s+((h&&h.cs)||1),0)),...t.rows.map(r=>(Array.isArray(r)?r:r.c).reduce((s,c)=>s+((c&&typeof c==='object'&&c.cs)||1),0)));
@@ -3674,7 +3674,7 @@ async function kkXlsx(){await needLib('xl');const wb=new ExcelJS.Workbook();wb.c
         if(cs===1)W[c]=Math.max(W[c],x.num?Math.min(24,String(Math.round(Math.abs(x.v))).length*1.35+5):x.pct?10:Math.min(60,String(x.v).length+2));c+=cs;}r++;}
     W.forEach((w,i)=>ws.getColumn(C0+i).width=Math.max(6,w));
     if(t.o.note){r++;put(r,C0,slug(t.o.note),{font:{italic:true},al:{wrapText:true}});ws.mergeCells(r,C0,r,C0+ncol-1);}
-    if(t.o.src){r+=t.o.note?1:1;put(r,C0,'Sumber: '+t.o.src,{font:{italic:true,size:FS-1}});}if(t._calc){r++;put(r,C0,t._calc,{font:{italic:true,size:FS-1},al:{wrapText:true,vertical:'top'}});ws.mergeCells(r,C0,r,C0+ncol-1);ws.getRow(r).height=Math.max(14,Math.ceil(t._calc.length/(Math.max(60,ncol*16)))*12.5);}
+    if(t.o.src){r+=t.o.note?1:1;put(r,C0,'Sumber: '+t.o.src+(t._berkas?(/[.;:]\s*$/.test(t.o.src)?' ':'. ')+t._berkas:''),{font:{italic:true,size:FS-1}});}if(t._calc){r++;put(r,C0,t._calc,{font:{italic:true,size:FS-1},al:{wrapText:true,vertical:'top'}});ws.mergeCells(r,C0,r,C0+ncol-1);ws.getRow(r).height=Math.max(14,Math.ceil(t._calc.length/(Math.max(60,ncol*16)))*12.5);}
     for(const D of [].concat(t.o.det||[])){if(!D.rows.length)continue;r+=2;put(r,C0,D.title,{b:1});r++;if(D.head){D.head.forEach((h,i)=>put(r,C0+i,h,{b:1,bd:1,al:{horizontal:'center',vertical:'middle',wrapText:true}}));r++;}const fr=r;
       for(const row of D.rows){const cells=Array.isArray(row)?row:row.c,b=!Array.isArray(row);cells.forEach((raw,i)=>{const x=xlCell(raw);const isN=x.num||x.pct;put(r,C0+i,x.v,{b,bd:1,fmt:x.num?ACC:x.pct?'0.00%':undefined,al:{vertical:'top',wrapText:!isN,horizontal:isN?'right':'left'}});});r++;}
       if(D.head){put(r,C0,'JUMLAH',{b:1,bd:1});ws.mergeCells(r,C0,r,C0+4);for(let i=5;i<8;i++){const L=ws.getColumn(C0+i).letter;put(r,C0+i,{formula:`SUM(${L}${fr}:${L}${r-1})`},{b:1,bd:1,fmt:ACC});}r++;}
@@ -7269,6 +7269,142 @@ function sarSRO(e){try{const k=e.kode||'',s=norm(e.sub||''),n=e.n||nm(k)||'';con
   /* belanja pegawai pada sub kegiatan gaji: rekening belanja pegawai 5.1.01 */
   
   return keep;}catch(x){console.warn('sarSRO',x);return sarSub(e);}}
+</script>
+<script>
+/* v127: Arah analisis berkas (fungsi pendukung, tidak mengubah angka, proses, maupun susunan output).
+   Setiap berkas yang terbaca dikenali perannya: kedudukan (dokumen sumber, Rekap, pembanding, pendukung), data yang diambil,
+   arah analisis, dan muatan output yang diisinya (nomor tabel SK/KK dan keluaran lain). Sebaliknya setiap tabel SK/KK
+   menyebut berkas sumbernya. Peran dibaca dari tanda yang sudah dibuat pembaca berkas (tidak ada pembacaan ulang). */
+const ARAH_BLJ=/belanja|alokasi anggaran|^anggaran |klasifikasi|^spm |posyandu|pkk|kebijakan|konsistensi sub|jumlah program|korelasi|rekening|dampak sosial|spesifikasi|sub rincian objek|bnba|alokasi dana desa sesuai|swasembada/i;
+const ARAH_STR=/^(tren target pendapatan.*|belanja operasi|belanja pegawai|belanja barang dan jasa|belanja barang|belanja jasa|belanja pemeliharaan|belanja perjalanan dinas|belanja hibah|belanja bantuan sosial|belanja modal.*|belanja tidak terduga|belanja transfer|pajak daerah|retribusi daerah|hasil pengelolaan kekayaan.*|lain-lain pad.*|pendapatan transfer|lain-lain pendapatan.*|tren alokasi .*)$/i;
+const ARAH_PND=/pajak daerah|retribusi daerah|kekayaan daerah|lain-lain pad|pendapatan transfer|lain-lain pendapatan|tren (target|alokasi) pendapatan|alokasi dana desa sesuai|bagi hasil pajak daerah|hasil penerimaan/i;
+const ARAH_PEN=/bnba|^belanja hibah$|^belanja bantuan sosial$|terus menerus/i;
+/* id: [kedudukan, data yang diambil, arah analisis, pola judul tabel SK/KK, keluaran lain, nama berkas yang diperlukan] */
+const ARAH_R={
+  l1p:['Dokumen sumber','Ringkasan APBD per kelompok dan jenis','Dasar total APBD; rekonsiliasi Rekap terhadap dokumen sumber; struktur pendapatan, belanja, pembiayaan',ARAH_STR,'Beranda (Sumber angka, Rekonsiliasi Lampiran I); Hal yang Perlu Dicek butir L1-','Lampiran I Perda APBD'],
+  l1j:['Dokumen sumber','Ringkasan Penjabaran APBD per kelompok, jenis, objek','Dasar total APBD (diutamakan); rekonsiliasi Rekap terhadap dokumen sumber',ARAH_STR,'Beranda (Sumber angka, Rekonsiliasi Lampiran I); Hal yang Perlu Dicek butir L1-','Lampiran I Perkada Penjabaran'],
+  l2j:['Dokumen sumber','Rincian per kode rekening sampai sub rincian objek','Tabel data cadangan selama Rekap SIPD belum ada',ARAH_STR,'','Lampiran II Perkada Penjabaran'],
+  pjb:['Dokumen sumber','Daftar nama penerima hibah, bantuan sosial, bantuan keuangan, bagi hasil','Kelengkapan BNBA; penerima dibandingkan rincian belanja',ARAH_PEN,'Analisis Khusus (penerima dibandingkan belanja)','Lampiran III-VI Perkada Penjabaran'],
+  l4:['Dokumen sumber','Indikator, target, satuan, dan pagu per sub kegiatan','Keterkaitan anggaran dengan keluaran',null,'Tab Analisis Indikator Kinerja (tidak masuk SK)','Lampiran IV Perda APBD'],
+  l8:['Dokumen sumber','Pagu RKPD, PPAS, dan Rancangan APBD per sub kegiatan','Konsistensi perencanaan dan penganggaran; sub kegiatan tidak ada di RKPD',/jumlah program|konsistensi sub/i,'KK sheet Sub Kegiatan Tidak di RKPD; Hal yang Perlu Dicek butir L8-RKPD','Lampiran VIII Perda APBD'],
+  rbl:['Rekap SIPD (pendetailan)','Rincian belanja per SKPD, sub kegiatan, dan rekening sampai sub rincian objek beserta uraian, keterangan, dan sumber dana','Belanja per jenis dan SKPD, belanja wajib, tematik, SPM, kodefikasi dan korelasi rekening, rincian peruntukan',ARAH_BLJ,'Daftar Temuan, Matriks Konfirmasi, Telusur Rincian','Rekap 17 SIPD'],
+  rbk:['Rekap SIPD (pendetailan)','Belanja per kode rekening tanpa rincian sub kegiatan','Struktur belanja per jenis sampai sub rincian objek',ARAH_STR,'','Rekap per kode rekening SIPD'],
+  rpd:['Rekap SIPD (pendetailan)','Rincian pendapatan per kode rekening sampai sub rincian objek','Struktur pendapatan; dasar ADD dan bagi hasil ke desa; kewajiban penggunaan pajak',ARAH_PND,'','Rekap_Ver6 SIPD'],
+  rpb:['Rekap SIPD (pendetailan)','Rincian pembiayaan per kode rekening','Pembiayaan netto, SiLPA, penyertaan modal',/pembiayaan/i,'','Rekap_Ver7 SIPD'],
+  pen:['Rekap SIPD (pendetailan)','Daftar penerima hibah dan bantuan sosial tahap APBD','Kelengkapan BNBA; penerima dibandingkan rincian belanja',ARAH_PEN,'Analisis Khusus (penerima dibandingkan belanja)','Rekap 11 SIPD'],
+  penR:['Pembanding','Daftar penerima tahap Penetapan RKPD','Penerima hibah yang tidak tercantum dalam RKPD',/tidak tercantum dalam rkpd/i,'','Rekap 11 SIPD tahap Penetapan RKPD'],
+  penL:['Pembanding','Daftar penerima tahun anggaran sebelumnya','Hibah dan bantuan sosial yang diberikan terus menerus',/terus menerus/i,'','Rekap 11 SIPD tahun anggaran sebelumnya'],
+  tkd:['Data pendukung','Rancangan Alokasi TKD per daerah (DJPK)','Pembanding pendapatan transfer; dasar ADD',/pendapatan transfer|alokasi dana desa/i,'','Rancangan Alokasi TKD DJPK'],
+  tkds:['Data pendukung','Nomor dan tanggal surat Rancangan Alokasi TKD','Narasi pendapatan transfer dan ADD',/pendapatan transfer|alokasi dana desa berdasarkan/i,'','Surat DJPK Rancangan Alokasi TKD'],
+  bhp:['Data pendukung','Estimasi bagi hasil pajak provinsi per daerah','Pembanding pendapatan transfer antardaerah',/pendapatan transfer/i,'','Surat Bapenda Provinsi'],
+  tren:['Pembanding','Data pendapatan, belanja, pembiayaan tahun anggaran sebelumnya','Tren lima tahun',/^tren /i,'Buku Laporan dan Statistik','Rangkuman Data Keuangan Pemda SIPD'],
+  rs:['Pembanding','Hasil uji SIPD pada Rangkuman Kertas Kerja Evaluasi','Pembanding hasil uji aplikasi (tidak dijumlahkan, tidak masuk SK)',/fungsi pendidikan|infrastruktur pelayanan|alokasi anggaran belanja pegawai|hasil penerimaan|pengawasan|^spm /i,'Hal yang Perlu Dicek butir RS-; Lihat perhitungan',''],
+  prio:['Rekap SIPD (pendetailan)','Label prioritas nasional, provinsi, dan daerah per sub kegiatan','Kesesuaian dengan prioritas pembangunan; sinergitas program',/sinergitas|prioritas/i,'Analisis Khusus (pagu per prioritas daerah)','Rekap_Ver2 SIPD atau Rangkuman Data Keuangan Pemda'],
+  spm:['Rekap SIPD (pendetailan)','Penandaan SPM per sub kegiatan','Pemenuhan SPM enam bidang',/^spm /i,'','Rekap 8 SIPD'],
+  temT:['Rekap SIPD (pendetailan)','Penandaan atau klaim tematik Pemda per sub kegiatan','Kemiskinan ekstrem, stunting, pengendalian inflasi',/kemiskinan|stunting|inflasi/i,'Tab Tematik (Uji Pola Tematik TM)','Rekap_Ver9 SIPD'],
+  pdnT:['Rekap SIPD (pendetailan)','Penandaan produk dalam negeri','Belanja produk dalam negeri',/produk dalam negeri/i,'',''],
+  jad:['Data pendukung','Tanggal tahapan SIPD','Ketepatan waktu tahapan penyusunan APBD',/tahapan dan jadwal/i,'','Rekap Jadwal SIPD'],
+  surat:['Data pendukung','Nomor dan tanggal surat tahapan','Tahapan penyusunan APBD',/tahapan dan jadwal/i,'','Surat penyampaian/persetujuan'],
+  plan:['Pembanding','Rincian sub kegiatan tahap RKPD atau KUA-PPAS','Konsistensi perencanaan dan penganggaran',/jumlah program|konsistensi sub/i,'','Rekap 17 SIPD tahap RKPD/KUA-PPAS'],
+  kons:['Pembanding','Jumlah dan pagu program, kegiatan, sub kegiatan per tahap','Konsistensi perencanaan dan penganggaran',/jumlah program|konsistensi sub/i,'','Analisis Konsistensi SIPD'],
+  kua:['Dokumen sumber','Plafon belanja per kelompok pada KUA-PPAS','Konsistensi KUA-PPAS dengan Rancangan APBD',null,'Analisis Khusus (KUA-PPAS dibandingkan Rancangan APBD)','Nota Kesepakatan KUA-PPAS'],
+  ssh:['Data pendukung','Standar harga satuan (SSH, HSPK, ASB, SBU)','Kewajaran harga satuan komponen belanja',null,'Telusur Rincian (melebihi standar harga); Hal yang Perlu Dicek',''],
+  nom:['Data pendukung','Nomenklatur dan indikator sub kegiatan SIPD','Uji indikator (berbeda, satuan berbeda, status tidak aktif)',null,'Tab Analisis Indikator Kinerja (tidak masuk SK)',''],
+  sdTot:['Pembanding','Total anggaran per sumber dana SIPD','Pembanding pendapatan dan belanja per sumber dana',null,'KK sheet Pendapatan-Belanja Sumber Dana',''],
+  dauLt:['Dokumen sumber tematik','DAU yang ditentukan penggunaannya','Penggunaan DAU ditentukan',null,'Analisis Khusus (pendapatan dan belanja per sumber dana)',''],
+  ms_pendidikan:['Dokumen sumber tematik','Angka mandatory pendidikan SIPD','Belanja wajib fungsi pendidikan',/fungsi pendidikan/i,'Lihat perhitungan (Cara SIPD)','Lampiran Tematik Belanja Pendidikan'],
+  ms_bipp:['Dokumen sumber tematik','Angka BIPP SIPD','Belanja wajib infrastruktur pelayanan publik',/infrastruktur pelayanan/i,'Lihat perhitungan (Cara SIPD)','Lampiran Tematik BIPP'],
+  ms_pegawai:['Dokumen sumber tematik','Angka belanja pegawai SIPD','Batas belanja pegawai',/alokasi anggaran belanja pegawai/i,'Lihat perhitungan (Cara SIPD)','Lampiran Tematik Belanja Pegawai'],
+  ms_pengawasan:['Dokumen sumber tematik','Angka unsur pengawasan SIPD','Alokasi pengawasan',/pengawasan/i,'',''],
+  ms_diklat:['Dokumen sumber tematik','Angka diklat ASN SIPD','Pendidikan dan pelatihan ASN',/pendidikan dan pelatihan/i,'',''],
+  em_opsenpkb:['Dokumen sumber tematik','Penerimaan dan pemanfaatan Opsen PKB','Penggunaan hasil pajak yang ditentukan',/opsen pkb/i,'','Lampiran Tematik Opsen PKB'],
+  em_pkb:['Dokumen sumber tematik','Penerimaan dan pemanfaatan PKB','Penggunaan hasil pajak yang ditentukan',/pkb/i,'',''],
+  em_pbjtl:['Dokumen sumber tematik','Penerimaan dan pemanfaatan PBJT atas Tenaga Listrik','Penggunaan hasil pajak yang ditentukan',/tenaga listrik/i,'','Lampiran Tematik PBJT Tenaga Listrik'],
+  em_rokok:['Dokumen sumber tematik','Penerimaan dan pemanfaatan Pajak Rokok','Penggunaan hasil pajak yang ditentukan',/pajak rokok/i,'','Lampiran Tematik Pajak Rokok'],
+  em_pat:['Dokumen sumber tematik','Penerimaan dan pemanfaatan Pajak Air Tanah','Penggunaan hasil pajak yang ditentukan',/\bpat\b|air tanah/i,'','Lampiran Tematik Pajak Air Tanah'],
+  tkd_x:['Dokumen sumber tematik','Penerimaan dan penggunaan TKD yang ditentukan (DBH CHT, DBH DR, DBH Sawit, DAK, DAU ditentukan)','Belanja bersumber TKD sesuai peruntukan; DBH CHT pengurang dasar ADD',/alokasi dana desa/i,'Analisis Khusus dan KK sheet Pendapatan-Belanja Sumber Dana',''],
+  spm_x:['Dokumen sumber tematik','Belanja SPM per bidang dan jenis layanan','Pemenuhan SPM',null,'','Lampiran Tematik SPM'],
+  tem_x:['Dokumen sumber tematik','Penandaan tematik Pemda (nilai atau status belum ditandai)','Kemiskinan ekstrem, stunting, inflasi, MBG, 3 juta rumah, ketahanan pangan',null,'Tab Tematik','Lampiran Tematik SIPD'],
+  pdn:['Dokumen sumber tematik','Belanja produk dalam negeri (TKDN)','Belanja produk dalam negeri',/produk dalam negeri/i,'','Lampiran TKDN']
+};
+const ARAH_SPM={kesehatan:/^spm kesehatan/i,pendidikan:/^spm pendidikan/i,pekerjaan:/^spm pekerjaan umum/i,perumahan:/^spm perumahan/i,ketenteraman:/^spm ketentraman|^spm ketenteraman/i,sosial:/^spm sosial/i};
+const ARAH_TEM={kemiskinan:/kemiskinan/i,stunting:/stunting/i,inflasi:/inflasi/i,mbg:/\bmbg\b|makan bergizi/i,rumah:/3 juta rumah/i,pangan:/swasembada pangan|ketahanan pangan/i,astacita:/prioritas/i};
+/* peran tiap berkas Excel/CSV dan dokumen; hanya berkas daerah·TA aktif (pembanding TA sebelumnya tetap dicatat) */
+function arahSrc(){const out=[];let U=[];try{U=usageMap();}catch(e){}const UM=new Map(U.map(x=>[x.f,x]));const ta=String(dsInfo().ta||'');
+  const skipSt=/daerah\/TA lain|berkas ganda|berkas lain|Gagal|Tidak dipakai|Salinan|Terwakili/;
+  for(const f of S.files){if(f.sample)continue;const u=UM.get(f);const st=u?u.st:'';if(skipSt.test(st)&&!/Pembanding/.test(st))continue;const R=[],X=[];
+    const SM=f.sum&&f.sum.n?f.sum:null;const cnt=u&&u.n&&/^Dihitung/.test(st);
+    if(cnt){const has=c=>(SM?SM.by[c]:0)||String(u.nil||'').includes(({'4':'pendapatan','5':'belanja','6':'pembiayaan'})[c]);
+      if(f.pseudo2)R.push('l2j');else if(f.pseudo)R.push('l1j');else{if(has('5'))R.push(SM&&SM.sub?'rbl':'rbk');if(has('4'))R.push('rpd');if(has('6'))R.push('rpb');}}
+    if(f.pen){const y=String(f.pen.tahun||'');if(f.pen.pjb)R.push('pjb');else if(f.pen.tahap==='rkpd'||f._penRk||f._penRkAlt)R.push('penR');else if(y&&ta&&+y<+ta)R.push('penL');else R.push('pen');}
+    if(f.tkd)R.push('tkd');if(f.rk)R.push('tren');if(f.rs)R.push('rs');if(f.rsPrio)R.push('prio');if(f.jad)R.push('jad');if(f.plan)R.push('plan');if(f.kons)R.push('kons');if(f.l8)R.push('l8');if(f.ind)R.push('l4');if(f.ssh)R.push('ssh');if(f.nom)R.push('nom');if(f.sdTot)R.push('sdTot');if(f.dauLt)R.push('dauLt');
+    if(f.klaim)R.push('temT');
+    if(f.tags&&f.tags.length){const T=f.tags.map(x=>x.tag).join(' ');if(/PN=|PP=|PK=/.test(T))R.push('prio');if(/SPM=/.test(T))R.push('spm');if(/TEM=/.test(T))R.push('temT');if(/PDN|TKDN/.test(T))R.push('pdnT');}
+    const kind=String((()=>{try{return fileReport(f).kind;}catch(e){return '';}})()||'').replace(/<[^>]+>/g,'');
+    out.push({n:f.name,src:'f',st,kind:(f.rk||f.rs)?'Rangkuman Data Keuangan Pemda SIPD':kind,R:[...new Set(R)],X,o:f});}
+  const fx=new Set(out.map(x=>x.n));
+  for(const d of (S.docs||[])){if(d.dupOf||d.err)continue;const R=[],X=[];const pj=/penjabaran/i.test(String(d.jenis||'')+' '+d.name);
+    if(d.rk&&d.rk.tahap!=='realisasi')R.push(pj?'l1j':'l1p');if(d.l8||d._l8P)R.push('l8');if(d.P&&Object.keys(d.P).length)R.push('tkds');if(d.bhp)R.push('bhp');if(d.surat&&d.surat.k)R.push('surat');
+    try{const KP=kuaPpas();if(KP&&KP.some(o=>o.doc===d.name))R.push('kua');}catch(e){}
+    for(const k of Object.keys(d.F||{})){if(/Base$|Pend$|Jkn$|Pct$/.test(k))continue;let id=null,rx=null;
+      if(/^(pendidikan|bipp|pegawai|pengawasan|diklat)$/.test(k))id='ms_'+k;else if(/^em_/.test(k))id=k.replace(/St$/,'');else if(k==='pdn')id='pdn';
+      else if(/^tkd_/.test(k))id='tkd_x';else if(/^spm_/.test(k)){id='spm_x';const b=Object.keys(ARAH_SPM).find(b=>k.includes(b));if(b)rx=ARAH_SPM[b];}
+      else if(/^tem_/.test(k)){id='tem_x';const b=k.replace(/^tem_/,'').replace(/St$/,'');rx=ARAH_TEM[b]||null;if(/St$/.test(k))X.push(`status belum ditandai Pemda (${b})`);}
+      if(id&&ARAH_R[id]){R.push(id);if(rx)X.push({rx});}}
+    const dv=S.files.filter(f=>f.pseudo2===d.name||f.penPdf===d.name||f.indPdf===d.name);if(dv.length&&!R.length)continue;if(d.penOk&&!R.length){R.push('pjb');X.push('data laporan kosong pada dokumen');}
+    if(!R.length&&fx.has(d.name))continue;
+    out.push({n:d.name,src:'d',st:d.jenis||'',kind:d.jenis||d.kind||'',R:[...new Set(R)],X,o:d});}
+  /* gabungkan Excel dan dokumen bernama sama (Lampiran Tematik Excel tercatat di keduanya) */
+  const M=new Map();for(const x of out){const e=M.get(x.n);if(!e){M.set(x.n,x);continue;}e.R=[...new Set([...e.R,...x.R])];e.X=[...e.X,...x.X];if(!e.kind)e.kind=x.kind;}return [...M.values()];}
+/* daftar tabel SK/KK aktif (nomor dan judul); dihitung sekali per keadaan data */
+let _arahT=null;function arahTables(){const key=[S.ds,jenis(),S.files.length,(S.docs||[]).length,S.rows.length].join('|');if(_arahT&&_arahT.key===key)return _arahT.L;
+  let L=[];try{L=withDoc(()=>skModel().X.list.map(t=>({n:t.n,title:String(t.title||'').replace(/<[^>]+>/g,'').replace(/&quot;/g,'"').replace(/&amp;/g,'&').trim()})));}catch(e){console.warn('arahT',e);}_arahT={key,L};return L;}
+function arahTblMatch(x,t){const R=x.R.filter(id=>!(/^tren realisasi/i.test(t.title)&&/^(rbl|rbk|rpd|rpb|l1p|l1j|l2j)$/.test(id))).map(id=>ARAH_R[id]).filter(Boolean);const rxs=x.X.filter(y=>y&&y.rx).map(y=>y.rx);
+  if(rxs.length&&x.R.some(id=>/^(spm_x|tem_x)$/.test(id))){if(rxs.some(r=>r.test(t.title)))return true;}
+  return R.some(r=>r[3]&&r[3].test(t.title));}
+function arahMap(TL){const S0=arahSrc();TL=TL||arahTables();const byT=new Map(TL.map(t=>[t.n,[]]));
+  for(const x of S0){x.T=TL.filter(t=>arahTblMatch(x,t)).map(t=>t.n);for(const n of x.T)byT.get(n).push(x);}
+  return {S:S0,T:TL.map(t=>({...t,src:byT.get(t.n)||[]}))};}
+const ARAH_ORD=['Dokumen sumber','Dokumen sumber tematik','Rekap SIPD (pendetailan)','Pembanding','Data pendukung'];
+function arahKed(x){const rk=/rangkuman/i.test(x.n+' '+(x.kind||''));const K=x.R.map(id=>ARAH_R[id]&&ARAH_R[id][0]).filter(Boolean).map(k=>rk?'Pembanding':k);return K.sort((a,b)=>ARAH_ORD.indexOf(a)-ARAH_ORD.indexOf(b))[0]||'';}
+function arahNums(a){a=[...new Set(a)].sort((p,q)=>p-q);const o=[];for(let i=0;i<a.length;){let j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;o.push(j>i+1?`${a[i]}-${a[j]}`:j>i?`${a[i]}, ${a[j]}`:`${a[i]}`);i=j+1;}return o.join(', ');}
+/* tabel yang belum memiliki berkas sumber: sebut berkas yang lazim mengisinya */
+function arahNeed(t){const L=[];if(/sinkronisasi indikator/i.test(t.title))L.push('isian panel dari dokumen RKPD dan RPJMD');for(const [id,r] of Object.entries(ARAH_R))if(r[3]&&r[5]&&r[3].test(t.title)&&!(/^tren realisasi/i.test(t.title)&&/^(rbl|rbk|rpd|rpb|l1p|l1j|l2j)$/.test(id)))L.push(r[5]);return [...new Set(L)];}
+/* lampiran Perda/Perkada yang diunggah tetapi belum diolah, dan berkas terbaca yang belum dipakai */
+function arahGap(M){const G=[];const done=/^(I|IV|VIII)$/;const doneJ=/^(I|II|III[A-D]?|IV[A-D]?|V[A-D]?|VI[A-D]?)$/;
+  for(const x of M.S){if(x.R.length)continue;const t=String(x.n+' '+x.kind+' '+(x.src==='d'?String(x.o.text||'').slice(0,3000):''));const m=t.match(/LAMPIRAN\s+([IVXL]+|\d{1,2})\s?([A-D])?\b/i);const pj=/penjabaran|peraturan (bupati|wali ?kota|kepala daerah)/i.test(t);
+    const isP=/perda|peraturan daerah|perkada|penjabaran|lampiran\s+[ivxl]+/i.test(t);
+    if(m&&isP){const LR={P:{I:'l1p',IV:'l4',VIII:'l8'},J:{I:'l1j',II:'l2j'}};const rom=n=>{const V=[[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];let o='';for(const [v,r] of V)while(n>=v){o+=r;n-=v;}return o;};const no=(/^\d+$/.test(m[1])?rom(+m[1]):m[1].toUpperCase())+(m[2]||'').toUpperCase();const rid=pj?(LR.J[no]||(/^(III|IV|V|VI)[A-D]?$/.test(no)?'pjb':'')):(LR.P[no]||'');const oth=rid?M.S.filter(y=>y!==x&&y.R.includes(rid)).map(y=>y.n):[];const rek=M.S.some(y=>y.R.includes('rbl')||y.R.includes('rbk'));
+    G.push({n:x.n,k:`Lampiran ${no} ${pj?'Perkada Penjabaran':'Perda APBD'}`,why:oth.length?`Isi lampiran ini sudah diambil dari berkas lain: ${oth.slice(0,2).join('; ')}.`:rid==='l2j'&&rek?'Rincian per kode rekening sudah diambil dari Rekap SIPD; lampiran ini menjadi tabel cadangan bila Rekap belum ada.':(pj?doneJ:done).test(no)?'Jenis lampiran ini sudah dapat diolah, tetapi isi berkas tidak terbaca sebagai tabel (periksa apakah hasil pindaian atau formatnya berbeda).':'Terbaca sebagai teks, isinya belum diolah menjadi data analisis. Kebutuhan pengembangan: pembaca khusus lampiran ini dan penetapan muatan yang memakainya.'});}
+    else if(!/Pembanding|Tidak dihitung/.test(x.st)){const nt=x.src==='d'?(x.o.notes||[]).join('; '):'';G.push({n:x.n,k:x.kind||'Berkas',why:'Terbaca, tetapi tidak ada data yang dipakai oleh muatan evaluasi'+(nt?': '+nt:'.')});}}
+  return G;}
+function arahH(){const open=!!S.arahOpen;const head=`<summary><b>Arah analisis berkas dan muatan evaluasi</b> <span class="small muted">(${esc(S.ds||'')}): untuk apa setiap berkas dibaca, dianalisis ke mana, dan mengisi muatan yang mana</span></summary>`;
+  if(!open)return `<details class="note" id="v127-arah" style="margin:0 0 10px;border-left:3px solid var(--accent,#2b6)" ontoggle="if(this.open!==!!S.arahOpen){S.arahOpen=this.open;render();}">${head}</details>`;
+  let M;try{M=arahMap();}catch(e){console.warn('arah',e);return '';}const RS=M.S.filter(x=>x.R.length);
+  const roleTxt=(x,i)=>[...new Set(x.R.map(id=>ARAH_R[id]&&ARAH_R[id][i]).filter(Boolean))].join('; ');
+  const ext=x=>[...new Set(x.R.map(id=>ARAH_R[id]&&ARAH_R[id][4]).filter(Boolean))].join('; ');
+  const stx=x=>x.X.filter(y=>typeof y==='string');
+  const A=RS.sort((a,b)=>ARAH_ORD.indexOf(arahKed(a))-ARAH_ORD.indexOf(arahKed(b))).map(x=>`<tr><td>${esc(x.n)}<br><span class="muted">${esc(x.kind||'')}</span></td><td>${esc(arahKed(x))}</td><td>${esc(roleTxt(x,1))}${stx(x).length?`<br><span style="color:var(--warn)">${esc(stx(x).join('; '))}</span>`:''}</td><td>${esc(roleTxt(x,2))}</td><td>${x.T.length?'Tabel '+esc(arahNums(x.T)):'-'}${ext(x)?`<br><span class="muted">${esc(ext(x))}</span>`:''}</td></tr>`).join('');
+  const nT=M.T.filter(t=>!t.src.length);
+  const B=M.T.map(t=>{const src=t.src;const nd=src.length?'':arahNeed(t);const g=k=>src.filter(x=>arahKed(x)===k).map(x=>x.n);
+    const cell=ARAH_ORD.map(k=>{const a=g(k);return a.length?`<b>${esc(k)}</b>: ${a.map(esc).join(', ')}`:'';}).filter(Boolean).join('<br>');
+    return `<tr><td class="c">${t.n}</td><td>${esc(t.title)}</td><td>${cell||`<span style="color:var(--warn)">Belum ada berkas sumber${nd.length?`; berkas yang mengisi: ${esc(nd.join(' atau '))}`:''}</span>`}</td></tr>`;}).join('');
+  const G=arahGap(M);
+  return `<details class="note" id="v127-arah" open style="margin:0 0 10px;border-left:3px solid var(--accent,#2b6)" ontoggle="if(this.open!==!!S.arahOpen){S.arahOpen=this.open;render();}">${head}
+  <p class="small muted" style="margin:6px 0">Peran setiap berkas ditentukan dari isi yang dikenali pembaca berkas: dokumen sumber membuktikan fakta, Rekap SIPD merinci dan menemukan indikasi, pembanding dipakai untuk menguji tanpa dijumlahkan. Satu berkas dapat mengisi beberapa muatan; angkanya tetap dihitung satu kali. Panel ini tidak mengubah angka maupun susunan output.</p>
+  <h4 style="margin:8px 0 4px">A. Berkas, data yang diambil, arah analisis, dan muatan yang diisi (${RS.length} berkas)</h4>
+  <div class="tw"><table class="small"><thead><tr><th>Berkas</th><th>Kedudukan</th><th>Data yang diambil</th><th>Arah analisis</th><th>Muatan yang diisi (nomor tabel SK/KK) dan keluaran lain</th></tr></thead><tbody>${A||'<tr><td colspan="5" class="muted">Belum ada berkas yang dikenali perannya.</td></tr>'}</tbody></table></div>
+  <h4 style="margin:10px 0 4px">B. Muatan SK/KK dan berkas sumbernya (${M.T.length} tabel, ${nT.length} belum memiliki berkas sumber)</h4>
+  <div class="tw"><table class="small"><thead><tr><th>Tabel</th><th>Judul</th><th>Berkas sumber menurut kedudukannya</th></tr></thead><tbody>${B}</tbody></table></div>
+  <h4 style="margin:10px 0 4px">C. Kebutuhan pengembangan dan kelengkapan (${G.length})</h4>
+  ${G.length?`<div class="tw"><table class="small"><thead><tr><th>Berkas</th><th>Dikenali sebagai</th><th>Keterangan</th></tr></thead><tbody>${G.map(g=>`<tr><td>${esc(g.n)}</td><td>${esc(g.k)}</td><td>${esc(g.why)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small">Seluruh berkas yang terbaca sudah dipakai oleh muatan evaluasi.</p>'}
+  <p class="small muted" style="margin:6px 0 0">Lampiran yang sudah diolah menjadi data: Perda APBD Lampiran I, IV, dan VIII; Perkada Penjabaran Lampiran I, II, dan daftar penerima (Lampiran III sampai VI); Lampiran Tematik SIPD. Lampiran lain yang diunggah dicatat pada bagian C sebagai kebutuhan pengembangan, tidak diolah otomatis.</p></details>`;}
+{const _uh127=usageH;usageH=function(){const h=_uh127.apply(this,arguments);let a='';try{if(S.files.some(f=>!f.sample)||(S.docs||[]).length)a=arahH();}catch(e){console.warn('arahH',e);}return h+a;};}
+/* KK: baris Sumber setiap tabel ditambah nama berkas sumbernya (keterlacakan); SK tidak berubah */
+function arahKK(list){try{const TL=list.map(t=>({n:t.n,title:String(t.title||'').replace(/<[^>]+>/g,'').replace(/&quot;/g,'"').replace(/&amp;/g,'&').trim()}));const M=arahMap(TL);
+  for(const t of list){const e=M.T.find(x=>x.n===t.n);if(!e||!e.src.length)continue;const ord=[...e.src].sort((a,b)=>ARAH_ORD.indexOf(arahKed(a))-ARAH_ORD.indexOf(arahKed(b)));const nm=ord.map(x=>x.n);
+    t._berkas='Berkas: '+nm.slice(0,4).join('; ')+(nm.length>4?`; dan ${nm.length-4} berkas lain`:'')+'.';}}catch(e){console.warn('arahKK',e);}}
+
 </script>
 
 
