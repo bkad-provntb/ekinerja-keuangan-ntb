@@ -190,7 +190,7 @@ details summary{cursor:pointer;font-weight:600}
 
 <header class="top">
   <div class="wrap topin">
-    <div class="brandw"><span id="logoL" class="logo"></span><div class="brand"><b>E-KINERJA KEUANGAN KABUPATEN/KOTA</b><span>Provinsi Nusa Tenggara Barat · Bina Evaluasi Keuangan Kabupaten/Kota · <span id="appVer">Versi 129 (2 Desember 2026)</span></span></div><span id="logoR" class="logo"></span></div><input type="file" id="logoIn" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
+    <div class="brandw"><span id="logoL" class="logo"></span><div class="brand"><b>E-KINERJA KEUANGAN KABUPATEN/KOTA</b><span>Provinsi Nusa Tenggara Barat · Bina Evaluasi Keuangan Kabupaten/Kota · <span id="appVer">Versi 130 (3 Desember 2026)</span></span></div><span id="logoR" class="logo"></span></div><input type="file" id="logoIn" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
     <div class="ctrls">
       <label class="f">Daerah · tahun<select id="selDs"></select></label>
       <label class="f">Perangkat Daerah<select id="selSkpd"></select></label>
@@ -3667,12 +3667,12 @@ async function kkXlsx(){await needLib('xl');const wb=new ExcelJS.Workbook();wb.c
     for(const row of hd){let c=0;for(const h of row){while(occ.has(r+':'+c))c++;const cs=(h&&h.cs)||1,rs=(h&&h.rs)||1;const v=slug(typeof h==='object'?h.t:h);
         for(let i=0;i<cs;i++)for(let j=0;j<rs;j++){occ.add((r+j)+':'+(c+i));put(r+j,C0+c+i,i||j?null:v,{b:1,bd:1,al:{horizontal:'center',vertical:'middle',wrapText:true}});}
         if(cs>1||rs>1)ws.mergeCells(r,C0+c,r+rs-1,C0+c+cs-1);if(cs===1)W[c]=Math.max(W[c],Math.min(30,v.length+2));c+=cs;}r++;}
-    for(const row of t.rows){const cells=Array.isArray(row)?row:row.c;const b=!Array.isArray(row)&&row.b;let c=0;
-      for(const raw of cells){const x=xlCell(raw);const cs=x.cs||1;const isNum=x.num||x.pct;
+    const GR=[];for(const row of t.rows){const cells=Array.isArray(row)?row:row.c;const b=!Array.isArray(row)&&row.b;let c=0;const gr={r,b,cells:[]};GR.push(gr);
+      for(const raw of cells){const x=xlCell(raw);const cs=x.cs||1;const isNum=x.num||x.pct;if(cs===1)gr.cells.push({c:C0+c,x});
         put(r,C0+c,x.v,{b,bd:1,fmt:x.num?ACC:x.pct?'0.00%':undefined,al:{horizontal:isNum?'right':(typeof x.v==='string'&&/^(\d+|[IVX]+|[a-z]\.?|–|-)$/.test(x.v)?'center':'left'),vertical:'top',wrapText:!isNum},fill:x.ph?'FFFFFF00':undefined});
         for(let i=1;i<cs;i++)put(r,C0+c+i,null,{bd:1});if(cs>1)ws.mergeCells(r,C0+c,r,C0+c+cs-1);
         if(cs===1)W[c]=Math.max(W[c],x.num?Math.min(24,String(Math.round(Math.abs(x.v))).length*1.35+5):x.pct?10:Math.min(60,String(x.v).length+2));c+=cs;}r++;}
-    W.forEach((w,i)=>ws.getColumn(C0+i).width=Math.max(6,w));
+    W.forEach((w,i)=>ws.getColumn(C0+i).width=Math.max(6,w));try{if(typeof kkForm==='function')t._nf=kkForm(ws,GR);}catch(e){console.warn('kkForm',e);}
     if(t.o.note){r++;put(r,C0,slug(t.o.note),{font:{italic:true},al:{wrapText:true}});ws.mergeCells(r,C0,r,C0+ncol-1);}
     if(t.o.src){r+=t.o.note?1:1;put(r,C0,'Sumber: '+t.o.src+(t._berkas?(/[.;:]\s*$/.test(t.o.src)?' ':'. ')+t._berkas:''),{font:{italic:true,size:FS-1}});}if(t._calc){r++;put(r,C0,t._calc,{font:{italic:true,size:FS-1},al:{wrapText:true,vertical:'top'}});ws.mergeCells(r,C0,r,C0+ncol-1);ws.getRow(r).height=Math.max(14,Math.ceil(t._calc.length/(Math.max(60,ncol*16)))*12.5);}
     for(const D of [].concat(t.o.det||[])){if(!D.rows.length)continue;r+=2;put(r,C0,D.title,{b:1});r++;if(D.head){D.head.forEach((h,i)=>put(r,C0+i,h,{b:1,bd:1,al:{horizontal:'center',vertical:'middle',wrapText:true}}));r++;}const fr=r;
@@ -7501,6 +7501,96 @@ const REFAKUN={'6.2.02':'Penyertaan Modal Daerah','6.2.01':'Pembentukan Dana Cad
 
 for(const c of LX_CAT)ARAH_R['lx_'+c.id]=['Dokumen sumber',c.data,c.arah,c.tbl,c.ak||/urorg|rinci|fungsi/.test(c.id)?'Hal yang Perlu Dicek butir LX- (bila berbeda)':'Data pendukung','' ];
 
+</script>
+<script>
+/* v130: Kertas Kerja Excel memakai rumus. Setiap rumus hanya dipasang bila hasilnya sama dengan angka tabel (selisih <= Rp1 atau 0,005 poin persen),
+   sehingga tampilan dan angka tidak berubah; sel yang tidak dapat dijelaskan dengan rumus tetap berisi angka. */
+function kkForm(ws,GR){const L=c=>ws.getColumn(c).letter;const ref=(r,c)=>L(c)+r;const eqN=(a,b)=>Math.abs(a-b)<=1;const eqP=(a,b)=>Math.abs(a-b)<=0.00005+Math.abs(b)*1e-6;
+  const R=GR.map(g=>{const num={},pct={};let code='',lab='';for(const q of g.cells){const x=q.x;if(x.num&&typeof x.v==='number'&&isFinite(x.v))num[q.c]=x.v;else if(x.pct&&typeof x.v==='number'&&isFinite(x.v))pct[q.c]=x.v;else if(typeof x.v==='string'){const s=x.v.trim();if(!code&&/^[4-6](\.\d{1,5})*$/.test(s))code=s;else if(!lab&&s&&!/^[\d.,()%\s–-]+$/.test(s)&&!/^[IVX]+\.?$|^[a-z]\.$/.test(s))lab=s;}}return {r:g.r,b:g.b,num,pct,code,lab,f:{}};});
+  const set=(o,c,formula,result)=>{o.f[c]=1;ws.getCell(o.r,c).value={formula,result};};
+  const wb=ws._workbook||ws.workbook;if(kkForm._wb!==wb){kkForm._wb=wb;kkForm.anc=[];}const ANC=kkForm.anc;const qn="'"+String(ws.name).replace(/'/g,"''")+"'!";
+  const hdTxt=c=>{let s='';const r0=R.length?R[0].r:7;for(let r=6;r<r0;r++){const v=ws.getCell(r,c).value;if(v!=null)s+=' '+v;}return s;};
+  const cols=[...new Set(R.flatMap(o=>Object.keys(o.num).map(Number)))];
+  /* A. induk kode rekening = jumlah anak satu tingkat di bawahnya */
+  R.forEach((o,i)=>{if(!o.code)return;const d=o.code.split('.').length;const ch=[];for(let j=i+1;j<R.length;j++){const k=R[j].code;if(!k)continue;if(!k.startsWith(o.code+'.'))break;if(k.split('.').length===d+1)ch.push(R[j]);}
+    if(!ch.length)return;for(const c of cols){if(o.num[c]==null||o.f[c])continue;if(!ch.every(x=>x.num[c]!=null))continue;const s=ch.reduce((a,x)=>a+x.num[c],0);if(eqN(s,o.num[c]))set(o,c,`SUM(${ch.map(x=>ref(x.r,c)).join(',')})`,o.num[c]);}});
+  /* B. baris jumlah/total (tebal atau berlabel JUMLAH/TOTAL) = jumlah baris rinci di bawah atau di atasnya */
+  R.forEach((o,i)=>{const tot=o.b||/^(jumlah|total|sub ?total)\b/i.test(o.lab);if(!tot)return;const blk=dir=>{const L2=[];for(let j=i+dir;j>=0&&j<R.length;j+=dir){const x=R[j];if(x.b||/^(jumlah|total)\b/i.test(x.lab))break;L2.push(x);}return dir<0?L2.reverse():L2;};
+    for(const c of cols){if(o.num[c]==null||o.f[c])continue;for(const dir of [1,-1]){const B=blk(dir).filter(x=>x.num[c]!=null);if(B.length<2&&!(B.length===1&&dir===1))continue;if(!B.length)continue;const s=B.reduce((a,x)=>a+x.num[c],0);if(eqN(s,o.num[c])){const rs=B.map(x=>x.r);const cont=rs.every((v,k)=>!k||v===rs[k-1]+1);set(o,c,cont?`SUM(${ref(rs[0],c)}:${ref(rs[rs.length-1],c)})`:`SUM(${rs.map(v=>ref(v,c)).join(',')})`,o.num[c]);break;}}}});
+  /* D. rata-rata persentase pada baris yang sama */
+  for(const o of R){const ks=Object.keys(o.pct).map(Number);for(const p of ks){if(o.f[p]||!/rata/i.test(hdTxt(p)))continue;const oth=ks.filter(k=>k!==p&&k<p);if(!oth.length)continue;const av=oth.reduce((a,k)=>a+o.pct[k],0)/oth.length;if(eqP(o.pct[p],av))set(o,p,`AVERAGE(${oth.map(k=>ref(o.r,k)).join(',')})`,o.pct[p]);}}
+  /* C. persentase: pasangan kolom pada baris yang sama, atau pembagi berupa sel jumlah pada tabel */
+  const pcols=[...new Set(R.flatMap(o=>Object.keys(o.pct).map(Number)))];
+  const H=[['d',(x,y)=>y?x/y:null,(a,b)=>`IFERROR(${a}/${b},0)`],['g',(x,y)=>y?(x-y)/y:null,(a,b)=>`IFERROR((${a}-${b})/${b},0)`],['s',(x,y)=>(x+y)?x/(x+y):null,(a,b)=>`IFERROR(${a}/(${a}+${b}),0)`]];
+  for(const p of pcols){const rows=R.filter(o=>o.pct[p]!=null);let best=null;
+    for(const a of cols)for(const b of cols){if(a===b)continue;for(const [id,fn,fx] of H){let m=0;for(const o of rows){if(o.num[a]==null||o.num[b]==null)continue;const y=fn(o.num[a],o.num[b]);if(y!=null&&eqP(o.pct[p],y))m++;}if(m&&(!best||m>best.m))best={m,a,b,fn,fx};}}
+    for(const o of rows){if(o.f[p])continue;if(best&&o.num[best.a]!=null&&o.num[best.b]!=null){const y=best.fn(o.num[best.a],o.num[best.b]);if(y!=null&&eqP(o.pct[p],y)){set(o,p,best.fx(ref(o.r,best.a),ref(o.r,best.b)),o.pct[p]);continue;}}
+    }
+    /* pembagi tetap per kolom: sel pada tabel ini atau sel jumlah pendapatan/belanja pada tabel sebelumnya */
+    const left=rows.filter(o=>!o.f[p]);if(left.length){const cand=[];R.forEach(x=>{for(const c of cols)if(x.num[c])cand.push({ref:L(c)+'$'+x.r,v:x.num[c],own:x});});ANC.forEach(x=>cand.push(x));let bd=null;
+      for(const a of cols)for(const k of cand){let m=0,n=0;for(const o of left){if(o.num[a]==null)continue;n++;if(o===k.own)continue;if(eqP(o.pct[p],o.num[a]/k.v))m++;}if(m&&m>=Math.max(1,n*0.8)&&(!bd||m>bd.m))bd={m,a,k};}
+      if(bd)for(const o of left){if(o.num[bd.a]==null||o===bd.k.own)continue;if(eqP(o.pct[p],o.num[bd.a]/bd.k.v))set(o,p,`IFERROR(${ref(o.r,bd.a)}/${bd.k.ref},0)`,o.pct[p]);}}
+  }
+  /* E. tabel berbentuk baris (satu kolom nilai): persentase = baris ÷ baris, selisih = baris − baris, batas = N% × baris */
+  for(const c of cols){const V=R.filter(o=>o.num[c]!=null||o.pct[c]!=null);if(V.length<3)continue;
+    V.forEach((o,i)=>{if(o.f[c])return;const up=V.slice(0,i).filter(x=>x.num[c]!=null).reverse();
+      if(o.pct[c]!=null){for(const x of up){let ok=0;for(const y of up){if(x===y||!y.num[c])continue;if(eqP(o.pct[c],x.num[c]/y.num[c])){set(o,c,`IFERROR(${ref(x.r,c)}/${ref(y.r,c)},0)`,o.pct[c]);ok=1;break;}}if(ok)break;}return;}
+      const pm=o.lab.match(/(\d+(?:[.,]\d+)?)\s*%/);if(pm&&/paling|ketentuan|batas|minimal|maksimal|tinggi|sedikit|×|x /i.test(o.lab)){const k=parseFloat(pm[1].replace(',','.'))/100;const x=up.find(x=>eqN(x.num[c]*k,o.num[c]));if(x){set(o,c,`${ref(x.r,c)}*${+k.toFixed(6)}`,o.num[c]);return;}}
+      if(/selisih|lebih|kurang|ruang|sisa|−|- /i.test(o.lab)){for(const x of up)for(const y of up){if(x!==y&&eqN(x.num[c]-y.num[c],o.num[c])){set(o,c,`${ref(x.r,c)}-${ref(y.r,c)}`,o.num[c]);return;}}}});}
+  /* sel jumlah pendapatan/belanja dicatat agar tabel berikutnya dapat merujuknya */
+  for(const o of R){const an=(o.code&&/^[456](\.\d)?$/.test(o.code))||/^(jumlah |total )?(pendapatan|belanja) daerah$|^total (pendapatan|belanja)$/i.test(o.lab);if(!an)continue;for(const c of cols)if(o.num[c])ANC.push({ref:qn+'$'+L(c)+'$'+o.r,v:o.num[c]});}
+  return R.reduce((a,o)=>a+Object.keys(o.f).length,0);}
+</script>
+<script>
+/* v130: ketajaman pembacaan Lampiran I Perda/Perkada Penjabaran.
+   1) Baris rekening yang terpotong (kode+uraian di satu baris, angka di baris berikutnya, atau uraian bersambung) disambung ulang,
+      dipakai hanya untuk mengisi kode yang belum terbaca; hasil baca semula tidak diubah.
+   2) Uji keutuhan: jumlah kelompok = jumlah induk; Jumlah Pendapatan - Jumlah Belanja = Surplus/(Defisit).
+      Bila satu kelompok tidak terbaca, nilainya diturunkan dari selisih induk dan diberi tanda (perlu dicocokkan ke naskah).
+   3) Uji kelengkapan kelompok pada data terpakai: kelompok yang bernilai nol padahal Lampiran I atau TA sebelumnya berisi. */
+const L1_AMT=/\(?-?\d{1,3}(?:\.\d{3})+,\d{2}\)?/;
+function l1Rejoin(T){const L0=String(T||'').split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean),out=[];const CDN=/^\d(?:\.\d{1,2}){0,3}\s+[A-Za-z]/,CD=/^\d(?:\.\d{1,3}){0,4}(\s|$)/,NUM=/^[\s\d.,()%-]+$/;
+  for(let i=0;i<L0.length;i++){const l=L0[i];if(CDN.test(l)&&!L1_AMT.test(l)){let x=l,j=i+1;
+      while(j<L0.length&&j<i+5){const n=L0[j];if(CD.test(n))break;if(NUM.test(n)&&L1_AMT.test(n)){x+=' '+n;j++;while(j<L0.length&&NUM.test(L0[j])&&L1_AMT.test(L0[j])){x+=' '+L0[j];j++;}break;}
+        if(/^[A-Za-z(]/.test(n)&&n.length<90){x+=' '+n;j++;if(L1_AMT.test(n))break;continue;}break;}
+      if(L1_AMT.test(x)){out.push(x);i=j-1;continue;}}
+    out.push(l);}return out.join('\n');}
+const KEL_NM={'4.1':'Pendapatan Asli Daerah','4.2':'Pendapatan Transfer','4.3':'Lain-lain Pendapatan Daerah yang Sah','5.1':'Belanja Operasi','5.2':'Belanja Modal','5.3':'Belanja Tidak Terduga','5.4':'Belanja Transfer'};
+const L1_KEL={'4':['4.1','4.2','4.3'],'5':['5.1','5.2','5.3','5.4']};
+function l1Heal(rk,T){try{const D=rk.d&&rk.d[rk.ta];if(!D)return rk;const cek=[],der=[];const per=rk.tahap==='perubahan',lra=rk.tahap==='realisasi';
+    const sm=p=>L1_KEL[p].reduce((s,k)=>s+(D[k]?+D[k].a||0:0),0);
+    /* Surplus/(Defisit) dan Pembiayaan Netto dari naskah */
+    const val=re=>{for(const l of String(T||'').split('\n')){const x=l.replace(/\s+/g,' ').trim();if(!re.test(x))continue;const A=(x.replace(re,'').match(/\(?-?\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?\)?/g)||[]).map(v=>{const n=/^\(|^-/.test(v);const y=+v.replace(/[()\s-]/g,'').replace(/\./g,'').replace(',','.');return n?-y:y;});if(A.length)return lra?A[0]:per&&A.length>=2?A[1]:A[0];}return null;};
+    const sp=val(/^(?:\d(?:\.\d)?\s+)?(?:TOTAL\s+)?SURPLUS\s*\/?\s*\(?\s*DEFISIT\s*\)?/i);
+    if(sp!=null&&D['4']&&D['5']){const d=(+D['4'].a)-(+D['5'].a)-sp;if(Math.abs(d)>1){const ok4=Math.abs(sm('4')-D['4'].a)<=1,ok5=Math.abs(sm('5')-D['5'].a)<=1;
+        if(ok4&&ok5&&L1_KEL['5'].some(k=>!D[k])){const v=D['4'].a-sp;cek.push({k:'5',t:'turun',v,old:D['5'].a,msg:'Jumlah Belanja dibaca '+R2(D['5'].a)+' (jumlah kelompok yang terbaca), sedangkan Jumlah Pendapatan dikurangi Surplus/(Defisit) = '+R2(v)+'; Jumlah Belanja dipakai '+R2(v)});D['5']={...D['5'],a:v,der:1};der.push('5');}
+        else if(ok5&&ok4&&L1_KEL['4'].some(k=>!D[k])){const v=D['5'].a+sp;cek.push({k:'4',t:'turun',v,old:D['4'].a,msg:'Jumlah Pendapatan dibaca '+R2(D['4'].a)+', sedangkan Jumlah Belanja ditambah Surplus/(Defisit) = '+R2(v)+'; Jumlah Pendapatan dipakai '+R2(v)});D['4']={...D['4'],a:v,der:1};der.push('4');}
+        else cek.push({k:'SD',t:'beda',msg:'Jumlah Pendapatan dikurangi Jumlah Belanja ('+R2(D['4'].a-D['5'].a)+') tidak sama dengan Surplus/(Defisit) pada naskah ('+R2(sp)+')'});}}
+    for(const p of ['4','5']){if(!D[p])continue;const miss=L1_KEL[p].filter(k=>!D[k]);const d=(+D[p].a)-sm(p);if(Math.abs(d)<=1)continue;
+      if(miss.length===1&&d>0){const k=miss[0];D[k]={a:d,r:0,der:1};der.push(k);cek.push({k,t:'turun',v:d,msg:KEL_NM[k]+' tidak terbaca langsung dari baris rekening Lampiran I; nilainya diturunkan dari '+(p==='4'?'Jumlah Pendapatan':'Jumlah Belanja')+' dikurangi kelompok lain = '+R2(d)});}
+      else cek.push({k:p,t:'beda',msg:'Jumlah kelompok '+(p==='4'?'pendapatan':'belanja')+' yang terbaca ('+R2(sm(p))+') tidak sama dengan '+(p==='4'?'Jumlah Pendapatan':'Jumlah Belanja')+' ('+R2(D[p].a)+')'+(miss.length?'; kelompok yang tidak terbaca: '+miss.map(k=>KEL_NM[k]).join(', '):'')});}
+    rk.cek=cek;rk.der=der;}catch(e){console.warn('l1Heal',e);}return rk;}
+{const _rkT130=ringkasanText;ringkasanText=function(T){let a=_rkT130.apply(this,arguments);try{const gap=x=>!x||['4','5'].some(p=>{const D=x.d[x.ta]||{};return !D[p]||L1_KEL[p].some(k=>!D[k])||Math.abs(L1_KEL[p].reduce((s,k)=>s+(D[k]?+D[k].a||0:0),0)-(+D[p].a||0))>1;});
+    if(gap(a)){const T2=l1Rejoin(T);if(T2!==String(T||'')){const b=_rkT130.call(this,T2);if(b&&!a)a=b;else if(a&&b&&b.ta===a.ta){const A=a.d[a.ta],B=b.d[b.ta];const add=[];
+          for(const k of Object.keys(B))if(!A[k]){A[k]=B[k];add.push(k);}
+          for(const p of ['4','5','6.1','6.2'])if(B[p]&&A[p]&&Math.abs(B[p].a-A[p].a)>1){const ch=Object.keys(A).filter(c=>c.startsWith(p+'.')&&c.split('.').length===p.split('.').length+1);const s=ch.reduce((x,c)=>x+(+A[c].a||0),0);if(Math.abs(s-B[p].a)<=1){A[p]=B[p];add.push(p);}}
+          if(add.length)a.sambung=add;}}}
+    if(a)l1Heal(a,T);}catch(e){console.warn('rk130',e);}return a;};}
+{const _l1L130=l1Lines;l1Lines=function(text){const a=_l1L130.apply(this,arguments);try{const has=new Set(a.map(x=>x.k));if(['4.1','4.2','4.3','5.1','5.2','5.3','5.4','4','5'].some(k=>!has.has(k))){const b=_l1L130.call(this,l1Rejoin(text));for(const x of b)if(!has.has(x.k)){a.push(x);has.add(x.k);}a.sort((x,y)=>cmpKode(x.k,y.k));}}catch(e){}return a;};}
+/* kelompok yang bernilai nol pada data terpakai */
+function kelCek(){if(!C)return [];if(C._kelc)return C._kelc;const W=[];try{const di=dsInfo(),J=jenis();if(J==='lpj')return C._kelc=W;
+    const b=l1Base();const prev=(()=>{try{const c=histC(+di.ta-1);return c&&c.aggAll?c:null;}catch(e){return null;}})();
+    for(const k of ['4.1','4.2','4.3','5.1','5.2','5.3','5.4']){const v=AG(k)||0;if(Math.abs(v)>=1)continue;const l1=b&&b.D[k]?+b.D[k].a||0:0;let pv=prev?gvA(prev.aggAll,k)||0:0,py=+di.ta-1;if(!pv){try{const H=hist(k).filter(h=>!h.cur&&h.ag);if(H.length){pv=H[H.length-1].ag;py=H[H.length-1].y;}}catch(e){}}if(!l1&&!pv)continue;
+      const xr=S.rows.filter(r=>r._x&&r.ds===S.ds&&(r.kode===k||r.kode.startsWith(k+'.')));const xf=new Map();for(const r of xr){const f=S.files.find(g=>g.id===r._f);const n=f?f.name:String(r.file||'?');xf.set(n,(xf.get(n)||0)+(J==='perubahan'?+r.perubahan||0:+r.murni||0));}
+      const xm=xf.size?' Baris kelompok ini ada pada '+[...xf].map(([n,v])=>n+' ('+R2(v)+')').join(', ')+' tetapi tidak dihitung karena dinilai sebagai data ganda; periksa pilihan berkas di Unggah Data.':'';
+      W.push({id:'KEL-'+k,kat:'Kelengkapan data',masalah:KEL_NM[k]+' bernilai Rp0 pada data terpakai TA '+di.ta+(l1?', sedangkan Lampiran I ('+b.n+') memuat '+R2(l1):'')+(pv?(l1?' dan':', sedangkan')+' TA '+py+' memuat '+R2(pv):'')+'. Kemungkinan berkas Rekap tidak memuat SKPD pengelola kelompok ini atau Lampiran I tidak terbaca utuh.'+xm,nilai:l1||pv,
+        next:'Unggah Lampiran I Perda/Perkada Penjabaran TA '+di.ta+' atau Rekap SIPD yang memuat seluruh SKPD (termasuk SKPD pengelola keuangan), lalu periksa Sumber angka di Beranda'});}
+    /* catatan uji keutuhan Lampiran I */
+    const L=[...S.files.filter(f=>f.enabled&&f.l1).map(f=>({n:f.name,rk:f.l1})),...(S.docs||[]).filter(d=>!d.dupOf&&d.rk).map(d=>({n:d.name,rk:d.rk}))].filter(o=>String(o.rk.ta)===String(di.ta)&&(!o.rk.daerah||norm(o.rk.daerah)===norm(di.daerah)));
+    for(const o of L)for(const c of (o.rk.cek||[]))W.push({id:'L1K-'+c.k+'-'+o.n,kat:'Konsistensi dokumen',masalah:o.n+': '+c.msg+(c.t==='turun'?' (nilai turunan, cocokkan ke naskah).':'.'),nilai:c.v||0,next:'Cocokkan angka tersebut dengan naskah Lampiran I; bila naskah terbaca keliru, unggah versi Excel Lampiran I atau PDF hasil cetak SIPD',file:o.n});}catch(e){console.warn('kelCek',e);}
+  return C._kelc=W;}
+{const _wi130=workItems;workItems=function(){if(C&&C._wk)return C._wk;const W=_wi130.apply(this,arguments);try{for(const x of kelCek())W.push({id:x.id,kat:x.kat,masalah:x.masalah,nilai:x.nilai,tabel:x.file?'Lampiran I: '+x.file:'Kelompok pendapatan/belanja',kes:x.kat==='Kelengkapan data'?'Belum lengkap':'Lengkap',hasil:'Perlu dicek',next:x.next,go:{tab:'data'},sev:x.kat==='Kelengkapan data'?'tinggi':'sedang'});}catch(e){console.warn('kelCek wi',e);}return W;};}
+{const _wj130=wajarH;wajarH=function(){let h=_wj130.apply(this,arguments);try{const L=kelCek().filter(x=>x.id.startsWith('KEL-')||/turunan/.test(x.masalah));if(L.length)h+=`<div class="note" style="margin:0 0 10px;border-left:3px solid var(--warn)"><b>Kelengkapan kelompok pendapatan dan belanja</b>: ${L.map(x=>esc(x.masalah)).join(' ')} Rincian ada pada Hal yang Perlu Dicek.</div>`;}catch(e){}return h;};}
 </script>
 
 
