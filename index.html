@@ -6205,21 +6205,25 @@ document.addEventListener('change',e=>{const el=e.target.closest&&e.target.close
 
 /* v152 (6 Des 2026, kasus Kota Bima TA 2026): kolom Jumlah rata kanan; angka tanpa desimal (mis. 20.000.000) yang lebih lebar dari angka baris pertama (mis. 0) dulu jatuh ke kolom Bentuk sehingga nilai terbaca 0 dan penerima berulang tidak ditemukan. Angka yang ujung kanannya melewati awal kolom Bentuk kini dibaca sebagai Jumlah. */
 /* v87g: Rekap Penerima Bantuan (Rekap 11) versi PDF dibaca per kolom dari posisi teks; tahap dikenali dari kaki halaman SIPD ("Penetapan RKPD", "APBD", "Perubahan") */
-async function penPdf(file){await needLib('pdf');const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;let colX=null,dae='',ta='',foot='';const rows=[];let cur=null;
+async function penPdf(file){await needLib('pdf');const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;let colX=null,dae='',ta='',foot='',colVar=0;const rows=[];let cur=null;
   const AK=/^5\.\d\.\d{2}\.\d{2}\.\d{3}\.\d{5}$/;
   for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();const L=[];
     for(const it of tc.items){const t=String(it.str||'').trim();if(!t)continue;const x=it.transform[4],y=it.transform[5];if(/SIPD-RI: dicetak/i.test(t)){foot=foot||t;continue;}if(/^Halaman \d+$/.test(t))continue;
       let l=L.find(l=>Math.abs(l.y-y)<2);if(!l)L.push(l={y,it:[]});l.it.push({x,t,w:+it.width||0});}
     L.sort((a,b)=>b.y-a.y);for(const l of L)l.it.sort((a,b)=>a.x-b.x);
     for(const l of L){const tx=l.it.map(o=>o.t).join(' ');if(!dae){const m=tx.match(/PEMERINTAH\s+((?:KABUPATEN|KOTA)\s+[A-Z ]+)/);if(m)dae=normDaerah(m[1].trim());}if(!ta){const m=tx.match(/TAHUN ANGGARAN\s+(20\d\d)/);if(m)ta=m[1];}}
-    let st=-1;for(let j=0;j<L.length;j++){const l=L[j];const isStart=/^\d+$/.test(l.it[0].t)&&l.it.some(o=>AK.test(o.t));if(!isStart)continue;if(!colX&&l.it.length===19)colX=l.it.map(o=>o.x);if(st<0)st=j;}
-    if(!colX)continue;const col=x=>{let k=0;for(let c=0;c<colX.length;c++)if(colX[c]<=x+3)k=c;return k;};
-    const top=L.findIndex(l=>l.it.some(o=>/^Jumlah \(Rp\)$/.test(o.t)));
-    for(let j=Math.max(0,top+1);j<L.length;j++){const l=L[j];const isStart=/^\d+$/.test(l.it[0].t)&&l.it.some(o=>AK.test(o.t));if(isStart){cur={c:Array(19).fill('')};rows.push(cur);}if(!cur)continue;
-      for(const o of l.it){const k=/^\d{1,3}(\.\d{3})*,\d{2}$/.test(o.t)&&o.x>colX[15]||/^\d{1,3}(\.\d{3})*(,\d{2})?$/.test(o.t)&&o.x+o.w>colX[17]+1?18:col(o.x);cur.c[k]=(cur.c[k]?cur.c[k]+' ':'')+o.t;}}}
+    /* v153: letak kolom ditentukan per halaman (median baris mulai 19 sel di halaman itu) dan per baris (baris mulai 19 sel memakai letak selnya sendiri); dulu satu letak kolom dari baris pertama dokumen dipakai untuk semua halaman, padahal cetak SIPD menyusun lebar kolom per halaman */
+    const S19=[];for(const l of L){const isStart=/^\d+$/.test(l.it[0].t)&&l.it.some(o=>AK.test(o.t));if(isStart&&l.it.length===19)S19.push(l.it.map(o=>o.x));}
+    if(S19.length){const med=a=>{const b=[...a].sort((p,q)=>p-q);return b[b.length>>1];};const pc=[];for(let c=0;c<19;c++)pc.push(med(S19.map(x=>x[c])));if(colX&&pc.some((x,c)=>Math.abs(x-colX[c])>2))colVar++;colX=pc;}
+    if(!colX)continue;const pageX=colX;
+    const top=L.findIndex(l=>l.it.some(o=>/^Jumlah \(Rp\)?$/.test(o.t)));
+    for(let j=Math.max(0,top+1);j<L.length;j++){const l=L[j];const isStart=/^\d+$/.test(l.it[0].t)&&l.it.some(o=>AK.test(o.t));if(isStart){cur={c:Array(19).fill(''),X:l.it.length===19?l.it.map(o=>o.x):pageX,pg:i};rows.push(cur);}if(!cur)continue;
+      const X=cur.pg===i?cur.X:pageX;const col=x=>{let k=0;for(let c=0;c<X.length;c++)if(X[c]<=x+3)k=c;return k;};
+      for(const o of l.it){const k=/^\d{1,3}(\.\d{3})*,\d{2}$/.test(o.t)&&o.x>X[15]||/^\d{1,3}(\.\d{3})*(,\d{2})?$/.test(o.t)&&o.x+o.w>X[17]+1?18:AK.test(o.t)&&isStart?11:col(o.x);cur.c[k]=(cur.c[k]?cur.c[k]+' ':'')+o.t;}}}
   if(!colX||!rows.length)return null;const tahap=/RKPD/i.test(foot)?'rkpd':'apbd';
-  const R=rows.map(r=>({kode:r.c[11].trim(),u:r.c[13].trim(),nik:r.c[14].replace(/^-$/,'').trim(),al:r.c[16].replace(/^-$/,'').trim(),sub:r.c[8].trim(),skpd:r.c[2].trim(),v:num(r.c[18]),file:file.name,sh:'PDF',xr:0})).filter(r=>/^5\./.test(r.kode));
-  return {rows:R,daerah:dae,tahun:ta,tahap,foot};}
+  const R0=rows.map(r=>({no:+(r.c[0].trim().split(' ')[0])||0,kode:r.c[11].trim(),u:r.c[13].trim(),nik:r.c[14].replace(/^-$/,'').trim(),al:r.c[16].replace(/^-$/,'').trim(),sub:r.c[8].trim(),skpd:r.c[2].trim(),v:num(r.c[18]),file:file.name,sh:'PDF',xr:0}));for(const r of R0){const m=!r.nik&&r.u.match(/^(.*?)\s*(\d{16})$/);if(m){r.u=m[1].trim();r.nik=m[2];}}const R=R0.filter(r=>/^5\./.test(r.kode));
+  /* v153: kendali baca: nomor urut, kode akun, NIK */const nos=R0.map(r=>r.no).filter(n=>n>0);const nMax=nos.length?Math.max(...nos):0;const ctl={nRead:R0.length,nKode:R.length,nMax,miss:Math.max(0,nMax-new Set(nos).size),nikBad:R.filter(r=>r.nik&&!/^\d{16}$/.test(r.nik.replace(/\s/g,''))).length,colVar,pages:doc.numPages};
+  return {rows:R,daerah:dae,tahun:ta,tahap,foot,ctl};}
 FSTATE.includes('penPdf')||FSTATE.push('penPdf');
 {const _rdp=readDocFile;let added=0;readDocFile=async function(file){const d=await _rdp.apply(this,arguments);try{if(isPdf(file.name)&&/REKAP PENERIMA BANTUAN/i.test(String(d.text||'').slice(0,3000))){const pn=await penPdf(file);if(pn&&pn.rows.length){
     S.files=S.files.filter(f=>f.name!==file.name+' (daftar dari PDF)');const f={id:FID++,name:file.name+' (daftar dari PDF)',penPdf:file.name,pen:pn,sheets:{PDF:{raw:[],txt:[],h:{r:0,span:1,s:0}}},sheet:'PDF',headerRow:0,span:1,headers:[],map:{},enabled:true,daerah:pn.daerah,tahun:pn.tahun,at:Date.now(),stats:{read:pn.rows.length,used:0,parents:0,skipped:0,zero:0,depth:0,penRows:pn.rows.length}};S.files.push(f);added++;
@@ -7998,5 +8002,52 @@ function taNote148(P,name){return P.beda?`Tahun anggaran pada naskah ${P.ta} ber
   for(const f of S.files.filter(g=>g.penPdf===nm&&g.pen&&g.pen.pjb)){const P=taPick148(f.pen.tahun,nm,d.text,ocr);if(P.from!=null){f.pen.tahun=P.ta;f.tahun=P.ta;f.pen.ta148={from:P.from,why:P.why};}}
 }catch(e){console.warn('ta148',e);}return d;};}
 {const _l1s148=l1Sheet;l1Sheet=function(f){const a=_l1s148.apply(this,arguments);try{if(a&&f&&!f.pseudo){const P=rkTa148(a,f.name,'',false);if(P)a.taNote=taNote148(P,f.name);}}catch(e){console.warn('ta148x',e);}return a;};}
+</script>
+<script>
+/* v153 (6 Des 2026): uji kewajaran pembacaan per berkas (berlaku untuk semua daerah). Hanya menambah catatan pada panel
+   Hasil pembacaan berkas; tidak mengubah angka, tabel SK/KK, atau Hal yang Perlu Dicek.
+   K1 tahun data vs tahun pada nama berkas; K2 daerah data vs daerah pada nama berkas; K3 total nol atau porsi Rp0 tidak wajar;
+   K4 kendali baca Rekap 11 PDF (nomor urut, kode akun, NIK, lebar kolom per halaman); K5 baris jumlah Penjabaran vs rincian;
+   K6 uji silang daftar penerima PDF vs Excel (daerah, TA, tahap sama); K7 Lampiran I: jumlah kelompok vs total, PDF vs Excel. */
+const DAE153=[[/\b52[._ ]?72\b|\bkota bima\b/,'Kota Bima'],[/\b52[._ ]?71\b|\bmataram\b/,'Kota Mataram'],[/\b52[._ ]?07\b|\bksb\b|sumbawa barat/,'Kabupaten Sumbawa Barat'],[/\b52[._ ]?08\b|\bklu\b|lombok utara/,'Kabupaten Lombok Utara'],[/\b52[._ ]?03\b|\blotim\b|lombok timur/,'Kabupaten Lombok Timur'],[/\b52[._ ]?02\b|\bloteng\b|lombok tengah/,'Kabupaten Lombok Tengah'],[/\b52[._ ]?01\b|\blobar\b|lombok barat/,'Kabupaten Lombok Barat'],[/\b52[._ ]?05\b|\bdompu\b/,'Kabupaten Dompu'],[/\b52[._ ]?04\b|\bsumbawa\b(?! barat)/,'Kabupaten Sumbawa'],[/\b52[._ ]?06\b|(?<!kota )\bbima\b/,'Kabupaten Bima']];
+function daeName153(name){const t=String(name||'').toLowerCase().replace(/[_]+/g,' ').replace(/\s+/g,' ');const out=new Set();for(const [re,d] of DAE153)if(re.test(t))out.add(d);
+  if(out.has('Kota Bima'))out.delete('Kabupaten Bima');if(out.has('Kabupaten Sumbawa Barat'))out.delete('Kabupaten Sumbawa');return out.size===1?[...out][0]:'';}
+function taName153(name){const ys=[...new Set(String(name||'').replace(/\(\d+\)/g,'').match(/(?<!\d)20[1-4]\d(?!\d)/g)||[])];return ys.length===1?ys[0]:'';}
+function sameD153(a,b){return norm(normDaerah(a||''))===norm(normDaerah(b||''));}
+function nameChk153(o,name,daerah,ta,what){try{const fy=taName153(name);if(fy&&ta&&String(ta)!==fy&&!o.warn.some(w=>/nama berkas/.test(w)&&w.includes(fy)))o.warn.push(`Tahun ${what||'data'} terbaca TA ${ta}, sedangkan nama berkas menyebut ${fy}. Pastikan berkas ini memang untuk TA ${ta}; bila tidak, periksa judul berkas atau unduh ulang dari SIPD.`);
+  const fd=daeName153(name);if(fd&&daerah&&!sameD153(fd,daerah))o.warn.push(`Daerah ${what||'data'} terbaca ${daerah}, sedangkan nama berkas menyebut ${fd}. Pastikan berkas ini milik daerah yang benar.`);}catch(e){}}
+function penSig153(f){const R=f.pen.rows;const h=R.filter(e=>e.kode.startsWith('5.1.05')),b=R.filter(e=>e.kode.startsWith('5.1.06'));const sm=a=>a.reduce((s,e)=>s+(+e.v||0),0);return {n:R.length,v:sm(R),nh:h.length,vh:sm(h),nb:b.length,vb:sm(b),nik:R.filter(e=>String(e.nik||'').replace(/\D/g,'').length>=10).length};}
+{const _fr153=fileReport;fileReport=function(f){const o=_fr153.apply(this,arguments);try{if(!f||f.sample||o.kind==='Berkas identik')return o;const W0=o.warn.length;
+  /* K1-K2 */
+  if(f.pen)nameChk153(o,f.penPdf||f.name,f.pen.daerah,f.pen.tahun,'daftar penerima');
+  else if(f.sum&&f.sum.ds&&f.sum.ds.length===1){const [d,t]=String(f.sum.ds[0]).split(' · ');nameChk153(o,f.name,/belum diisi/i.test(d)?'':d,/\?/.test(t||'')?'':t);}
+  else if(f.l1)nameChk153(o,f.name,f.l1.daerah,f.l1.ta,'Lampiran I');
+  /* K3 */
+  if(f.sum&&f.sum.n>0&&!f.sum.onlyR){const tot=Object.values(f.sum.by||{}).reduce((a,v)=>a+Math.abs(v||0),0);if(!tot)o.warn.push(`Seluruh ${fmt(f.sum.n)} baris terbaca bernilai Rp0. Periksa kolom nilai (anggaran) pada berkas, atau berkas diunduh pada tahap yang belum berisi pagu.`);}
+  if(f.pen&&f.pen.rows.length>=20){const z=f.pen.rows.filter(e=>!(+e.v>0)).length,r=z/f.pen.rows.length;if(z===f.pen.rows.length){if(!o.warn.some(w=>/Rp0/.test(w)))o.warn.push('Nilai seluruh penerima terbaca Rp0. Periksa kolom Jumlah pada berkas.');}else if(r>.5)o.warn.push(`${fmt(z)} dari ${fmt(f.pen.rows.length)} penerima (${pct(r,0)}) bernilai Rp0. Porsi ini tidak lazim; periksa kolom Jumlah pada berkas${f.penPdf?' atau bandingkan dengan Rekap 11 versi Excel':''}.`);}
+  /* K4 */
+  if(f.penPdf&&f.pen&&f.pen.ctl&&!f.pen.pjb){const c=f.pen.ctl;if(c.miss>0)o.warn.push(`Nomor urut terakhir pada PDF ${fmt(c.nMax)}, tetapi hanya ${fmt(c.nMax-c.miss)} nomor terbaca (${fmt(c.miss)} baris tidak terbaca). Unggah Rekap 11 versi Excel sebagai pembanding.`);
+    if(c.nRead>c.nKode)o.warn.push(`${fmt(c.nRead-c.nKode)} baris tidak memuat kode akun belanja 5.x yang sah sehingga tidak dipakai.`);if(c.nikBad)o.warn.push(`${fmt(c.nikBad)} NIK tidak 16 digit; pencocokan penerima berulang untuk baris tersebut memakai nama dan alamat.`);
+    o.info.push(`Kendali baca PDF: ${fmt(c.pages)} halaman, ${fmt(c.nRead)} baris bernomor${c.nMax?` (nomor 1 s.d. ${fmt(c.nMax)})`:''}${c.colVar?`; lebar kolom berubah pada ${fmt(c.colVar)} halaman dan dibaca per halaman`:''}.`);}
+  /* K5 */
+  if(f.pen&&f.pen.pjb&&f.pen.ctl&&Math.abs(f.pen.ctl-f.pen.sum)>=1)o.warn.push(`Jumlah rincian penerima ${fmtS(f.pen.sum)} tidak sama dengan baris JUMLAH PADA SKPD ${fmtS(f.pen.ctl)} (selisih ${fmtS(f.pen.sum-f.pen.ctl)}); sebagian baris kemungkinan tidak terbaca.`);
+  /* K6 */
+  if(f.pen&&!f.pen.pjb){const tw=S.files.filter(g=>g!==f&&g.enabled&&g.pen&&!g.pen.pjb&&!!g.penPdf!==!!f.penPdf&&String(g.pen.tahun)===String(f.pen.tahun)&&g.pen.tahap===f.pen.tahap&&sameD153(g.pen.daerah,f.pen.daerah));
+    for(const g of tw){const a=penSig153(f),b=penSig153(g);const lab=g.penPdf?'versi PDF':'versi Excel';const ok=a.n===b.n&&Math.abs(a.v-b.v)<1&&a.nb===b.nb&&Math.abs(a.vb-b.vb)<1&&a.nik===b.nik;
+      if(ok)o.info.push(`Uji silang dengan ${lab} “${esc(g.penPdf||g.name)}”: jumlah penerima (${fmt(a.n)}), nilai (${fmtS(a.v)}), dan bansos (${fmt(a.nb)}) sama.`);
+      else o.warn.push(`Uji silang dengan ${lab} “${g.penPdf||g.name}” tidak sama: penerima ${fmt(a.n)} vs ${fmt(b.n)}, nilai ${fmtS(a.v)} vs ${fmtS(b.v)}, hibah ${fmt(a.nh)} vs ${fmt(b.nh)}, bansos ${fmt(a.nb)} vs ${fmt(b.nb)}, NIK terbaca ${fmt(a.nik)} vs ${fmt(b.nik)}. ${f.penPdf?'Versi Excel lebih andal; nonaktifkan salah satu bila isinya tahap yang sama.':'Versi Excel lebih andal.'}`);}}
+  /* K7 */
+  if(f.l1)l1Chk153(o,f.l1,f.name);
+  if(o.warn.length>W0&&o.st==='ok')o.st='warn';}catch(e){console.warn('k153',e);}return o;};}
+function l1Chk153(o,rk,name){try{const D=(rk.d||{})[rk.ta]||{};for(const p of ['4','5']){const t=+((D[p]||{}).a)||0;const ks=L1_KEL[p].filter(k=>D[k]);if(!t||!ks.length)continue;const s=ks.reduce((a,k)=>a+(+(D[k].a)||0),0);if(Math.abs(s-t)>1)o.warn.push(`Jumlah kelompok ${p==='4'?'pendapatan':'belanja'} (${ks.join(', ')}) ${fmtS(s)} tidak sama dengan total ${fmtS(t)} (selisih ${fmtS(t-s)}); sebagian baris kemungkinan tidak terbaca.`);}
+  if(!(+((D['4']||{}).a)||0)&&!(+((D['5']||{}).a)||0))o.warn.push('Total pendapatan dan belanja terbaca Rp0; periksa berkas.');
+  /* PDF vs Excel Lampiran I daerah dan TA yang sama */
+  const isX=S.files.some(f=>f.l1===rk);const oth=[];if(isX){for(const d of S.docs||[])if(d.rk&&d.rk!==rk&&!d.dupOf&&String(d.rk.ta)===String(rk.ta)&&!!d.rk.pj===!!rk.pj&&sameD153(d.rk.daerah,rk.daerah))oth.push([d.name,d.rk,'PDF']);}
+  else{for(const f of S.files)if(f.l1&&!f.pseudo&&String(f.l1.ta)===String(rk.ta)&&!!f.l1.pj===!!rk.pj&&sameD153(f.l1.daerah,rk.daerah))oth.push([f.name,f.l1,'Excel']);}
+  for(const [n,r2,lab] of oth){const E=(r2.d||{})[r2.ta]||{};const bad=['4','5','6.1','6.2'].filter(k=>D[k]&&E[k]&&Math.abs((+D[k].a||0)-(+E[k].a||0))>=1);o[bad.length?'warn':'info'].push(bad.length?`Uji silang dengan versi ${lab} “${n}” berbeda pada ${bad.map(k=>`${k} (${fmtS(+D[k].a||0)} vs ${fmtS(+E[k].a||0)})`).join(', ')}.`:`Uji silang dengan versi ${lab} “${esc(n)}”: pendapatan, belanja, dan pembiayaan sama.`);}}catch(e){console.warn('l1k153',e);}}
+{const _dr153=docReport;docReport=function(d){const o=_dr153.apply(this,arguments);try{if(!d||d.err||d.scan||d.dupOf)return o;const W0=o.warn.length;
+  if(d.rk){nameChk153(o,d.name,d.rk.daerah,d.rk.ta,'Lampiran I');l1Chk153(o,d.rk,d.name);}
+  else if(d.l2P)nameChk153(o,d.name,d.l2P.daerah,d.l2P.ta,'Lampiran II');
+  if(o.warn.length>W0&&o.st==='ok')o.st='warn';}catch(e){console.warn('d153',e);}return o;};}
 </script>
 </body></html>
