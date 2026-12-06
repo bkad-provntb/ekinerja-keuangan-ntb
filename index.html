@@ -190,7 +190,7 @@ details summary{cursor:pointer;font-weight:600}
 
 <header class="top">
   <div class="wrap topin">
-    <div class="brandw"><span id="logoL" class="logo"></span><div class="brand"><b>E-KINERJA KEUANGAN KABUPATEN/KOTA</b><span>Provinsi Nusa Tenggara Barat · Bina Evaluasi Keuangan Kabupaten/Kota · <span id="appVer">Versi 144 (5 Desember 2026)</span></span></div><span id="logoR" class="logo"></span></div><input type="file" id="logoIn" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
+    <div class="brandw"><span id="logoL" class="logo"></span><div class="brand"><b>E-KINERJA KEUANGAN KABUPATEN/KOTA</b><span>Provinsi Nusa Tenggara Barat · Bina Evaluasi Keuangan Kabupaten/Kota · <span id="appVer">Versi 148 (6 Desember 2026)</span></span></div><span id="logoR" class="logo"></span></div><input type="file" id="logoIn" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
     <div class="ctrls">
       <label class="f">Daerah · tahun<select id="selDs"></select></label>
       <label class="f">Perangkat Daerah<select id="selSkpd"></select></label>
@@ -7906,5 +7906,30 @@ function sinkSub147(){if(jenis()!=='murni'||!C||!C.all)return null;const PR=plan
     ws.addRow([]);ws.addRow(['','Berkas tahap: '+Z.src.join('; ')]).font={size:9,italic:true};}
 }}}catch(e){console.warn('sink147',e);}return r;};}
 {const _kf147=kkFront;kkFront=function(wb){const r=_kf147.apply(this,arguments);try{const w=wb.getWorksheet('Tabel 70A Sinkronisasi Sub Keg'),t=wb.worksheets.find(x=>/^Tabel 70(\s|$)/.test(x.name));if(w&&t&&t.orderNo!=null)w.orderNo=t.orderNo+0.5;}catch(e){}return r;};}
+</script>
+<script>
+/* v148 (6 Des 2026): tahun anggaran Lampiran I dan Lampiran II Perda/Perkada Penjabaran (berlaku untuk semua daerah).
+   Kasus Kab. Sumbawa: "Lampiran I APBD Penjabaran 2027.pdf" dan Lampiran II-nya terbaca TA 2021, sehingga ditempatkan sebagai
+   data tahun sebelumnya (pembanding), bukan data dasar TA 2027. Tahun diambil dari frasa "TAHUN ANGGARAN" pertama pada teks;
+   pada PDF hasil pindaian angka 7 dapat terbaca 1 oleh OCR. Aturan: tahun dari frasa TAHUN ANGGARAN pada judul tetap utama.
+   Nama berkas dipakai bila (a) teks tidak memuat tahun, (b) frasa "TAHUN ANGGARAN <tahun nama berkas>" ada di teks, atau
+   (c) tahun teks berselisih 2 tahun atau lebih dari tahun nama berkas dan berkas dibaca dengan OCR atau tahun teks lebih lama.
+   Selisih 1 tahun dibiarkan (nama berkas dapat memuat tahun penetapan Perda/Perkada). Setiap koreksi dicatat pada berkas. */
+function taPick148(ta,name,text,ocr){ta=String(ta||'');const ys=[...new Set(String(name||'').replace(/\(\d+\)/g,'').match(/20[1-4]\d/g)||[])];if(ys.length!==1)return {ta};const fy=ys[0];
+  if(!ta)return {ta:fy,from:'',why:'teks tidak memuat tahun anggaran'};if(ta===fy)return {ta};
+  const t=String(text||'').slice(0,20000).toUpperCase().replace(/\s+/g,' ');const has=new RegExp('TAHUN ANGGARAN\\s*:?\\s*'+fy+'\\b').test(t);const dd=Math.abs(+ta-+fy);
+  if(has)return {ta:fy,from:ta,why:`frasa "Tahun Anggaran ${fy}" ada pada naskah`};
+  if(dd>=2&&(ocr||+ta<+fy))return {ta:fy,from:ta,why:ocr?'kemungkinan salah baca OCR':'tahun teks tidak sesuai nama berkas'};
+  return {ta,beda:fy};}
+function rkTa148(rk,name,text,ocr){if(!rk||!rk.ta)return null;const P=taPick148(rk.ta,name,text,ocr);if(P.ta===String(rk.ta)||P.from==null)return P.beda?{beda:P.beda,ta:rk.ta}:null;
+  const old=String(rk.ta);if(rk.d&&rk.d[old]&&!rk.d[P.ta]){rk.d[P.ta]=rk.d[old];delete rk.d[old];}rk.ta=P.ta;rk.ta148={from:old,why:P.why};return P;}
+function taNote148(P,name){return P.beda?`Tahun anggaran pada naskah ${P.ta} berbeda dengan tahun pada nama berkas (${P.beda}); dipakai tahun pada naskah. Periksa kembali bila berkas ini untuk TA ${P.beda}.`:`Tahun anggaran terbaca ${P.from||'(tidak ada)'} pada teks, dipakai TA ${P.ta} sesuai nama berkas (${P.why}). Periksa judul naskah.`;}
+{const _rd148=readDocFile;readDocFile=async function(file){const d=await _rd148.apply(this,arguments);try{if(!d||d.err)return d;const nm=file.name,ocr=!!d.ocr;
+  if(d.rk){const P=rkTa148(d.rk,nm,d.text,ocr);if(P){d.notes=(d.notes||[]).concat(taNote148(P,nm));if(P.from!=null&&d.jenis)d.jenis=d.jenis.replace(new RegExp('TA '+P.from+'\\b'),'TA '+P.ta);}}
+  if(d.text&&/RINCIAN APBD MENURUT URUSAN PEMERINTAHAN DAERAH, ORGANISASI/i.test(d.text.slice(0,4000))&&/Lampiran II\b/i.test(d.text.slice(0,600))){if(!d.l2P&&typeof l2Parse==='function')d.l2P=l2Parse(d.text);
+    if(d.l2P){const P=taPick148(d.l2P.ta,nm,d.text,ocr);if(P.from!=null){d.l2P.ta=P.ta;d.l2P.ta148={from:P.from,why:P.why};d.notes=(d.notes||[]).concat(taNote148(P,nm));}else if(P.beda)d.notes=(d.notes||[]).concat(taNote148(P,nm));}}
+  for(const f of S.files.filter(g=>g.penPdf===nm&&g.pen&&g.pen.pjb)){const P=taPick148(f.pen.tahun,nm,d.text,ocr);if(P.from!=null){f.pen.tahun=P.ta;f.tahun=P.ta;f.pen.ta148={from:P.from,why:P.why};}}
+}catch(e){console.warn('ta148',e);}return d;};}
+{const _l1s148=l1Sheet;l1Sheet=function(f){const a=_l1s148.apply(this,arguments);try{if(a&&f&&!f.pseudo){const P=rkTa148(a,f.name,'',false);if(P)a.taNote=taNote148(P,f.name);}}catch(e){console.warn('ta148x',e);}return a;};}
 </script>
 </body></html>
