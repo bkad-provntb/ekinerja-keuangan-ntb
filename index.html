@@ -6203,19 +6203,20 @@ document.addEventListener('change',e=>{const el=e.target.closest&&e.target.close
   if(!h&&(add||unkList().length))h=`<div class="note" style="margin:0 0 10px;border-left:3px solid var(--accent,#2b6)"><b>Susunan data evaluasi</b><ol class="small" style="margin:6px 0 4px;padding-left:18px"></ol></div>`;
   if(add)h=h.replace('</ol>',add+'</ol>');const u=unkH();if(u){const i=h.lastIndexOf('</div>');h=h.slice(0,i)+u+h.slice(i);}}catch(e){console.warn('srcPanel2',e);}return h;};}
 
+/* v152 (6 Des 2026, kasus Kota Bima TA 2026): kolom Jumlah rata kanan; angka tanpa desimal (mis. 20.000.000) yang lebih lebar dari angka baris pertama (mis. 0) dulu jatuh ke kolom Bentuk sehingga nilai terbaca 0 dan penerima berulang tidak ditemukan. Angka yang ujung kanannya melewati awal kolom Bentuk kini dibaca sebagai Jumlah. */
 /* v87g: Rekap Penerima Bantuan (Rekap 11) versi PDF dibaca per kolom dari posisi teks; tahap dikenali dari kaki halaman SIPD ("Penetapan RKPD", "APBD", "Perubahan") */
 async function penPdf(file){await needLib('pdf');const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;let colX=null,dae='',ta='',foot='';const rows=[];let cur=null;
   const AK=/^5\.\d\.\d{2}\.\d{2}\.\d{3}\.\d{5}$/;
   for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();const L=[];
     for(const it of tc.items){const t=String(it.str||'').trim();if(!t)continue;const x=it.transform[4],y=it.transform[5];if(/SIPD-RI: dicetak/i.test(t)){foot=foot||t;continue;}if(/^Halaman \d+$/.test(t))continue;
-      let l=L.find(l=>Math.abs(l.y-y)<2);if(!l)L.push(l={y,it:[]});l.it.push({x,t});}
+      let l=L.find(l=>Math.abs(l.y-y)<2);if(!l)L.push(l={y,it:[]});l.it.push({x,t,w:+it.width||0});}
     L.sort((a,b)=>b.y-a.y);for(const l of L)l.it.sort((a,b)=>a.x-b.x);
     for(const l of L){const tx=l.it.map(o=>o.t).join(' ');if(!dae){const m=tx.match(/PEMERINTAH\s+((?:KABUPATEN|KOTA)\s+[A-Z ]+)/);if(m)dae=normDaerah(m[1].trim());}if(!ta){const m=tx.match(/TAHUN ANGGARAN\s+(20\d\d)/);if(m)ta=m[1];}}
     let st=-1;for(let j=0;j<L.length;j++){const l=L[j];const isStart=/^\d+$/.test(l.it[0].t)&&l.it.some(o=>AK.test(o.t));if(!isStart)continue;if(!colX&&l.it.length===19)colX=l.it.map(o=>o.x);if(st<0)st=j;}
     if(!colX)continue;const col=x=>{let k=0;for(let c=0;c<colX.length;c++)if(colX[c]<=x+3)k=c;return k;};
     const top=L.findIndex(l=>l.it.some(o=>/^Jumlah \(Rp\)$/.test(o.t)));
     for(let j=Math.max(0,top+1);j<L.length;j++){const l=L[j];const isStart=/^\d+$/.test(l.it[0].t)&&l.it.some(o=>AK.test(o.t));if(isStart){cur={c:Array(19).fill('')};rows.push(cur);}if(!cur)continue;
-      for(const o of l.it){const k=/^\d{1,3}(\.\d{3})*,\d{2}$/.test(o.t)&&o.x>colX[15]?18:col(o.x);cur.c[k]=(cur.c[k]?cur.c[k]+' ':'')+o.t;}}}
+      for(const o of l.it){const k=/^\d{1,3}(\.\d{3})*,\d{2}$/.test(o.t)&&o.x>colX[15]||/^\d{1,3}(\.\d{3})*(,\d{2})?$/.test(o.t)&&o.x+o.w>colX[17]+1?18:col(o.x);cur.c[k]=(cur.c[k]?cur.c[k]+' ':'')+o.t;}}}
   if(!colX||!rows.length)return null;const tahap=/RKPD/i.test(foot)?'rkpd':'apbd';
   const R=rows.map(r=>({kode:r.c[11].trim(),u:r.c[13].trim(),nik:r.c[14].replace(/^-$/,'').trim(),al:r.c[16].replace(/^-$/,'').trim(),sub:r.c[8].trim(),skpd:r.c[2].trim(),v:num(r.c[18]),file:file.name,sh:'PDF',xr:0})).filter(r=>/^5\./.test(r.kode));
   return {rows:R,daerah:dae,tahun:ta,tahap,foot};}
@@ -6225,7 +6226,7 @@ FSTATE.includes('penPdf')||FSTATE.push('penPdf');
     d.jenis=`Rekap Penerima Bantuan ${pn.tahap==='rkpd'?'tahap Penetapan RKPD':'APBD'} TA ${pn.tahun} (${pn.daerah}): ${pn.rows.length} penerima, dibaca sebagai daftar penerima`;d.penOk=1;}}}catch(e){console.warn('penPdf',e);}return d;};
   const _hfp=handleFiles;handleFiles=async function(){added=0;const r=await _hfp.apply(this,arguments);if(added){added=0;rebuild();render();}return r;};}
 {const _pfp=processFile;processFile=function(f){if(f&&f.penPdf){f.stats={read:f.pen.rows.length,used:0,parents:0,skipped:0,zero:0,depth:0,penRows:f.pen.rows.length};return {rows:[],parentNames:{},leafNames:{}};}return _pfp.apply(this,arguments);};}
-{const _frp=fileReport;fileReport=function(f){if(f&&f.penPdf){const p=f.pen;return {kind:`Rekap Penerima Bantuan (PDF) ${p.tahap==='rkpd'?'tahap Penetapan RKPD':'APBD'} TA ${p.tahun}`,isi:[`${p.rows.length} penerima, jumlah ${fmtS(p.rows.reduce((s,r)=>s+r.v,0))}; tahap dikenali dari kaki halaman SIPD: ${esc(p.foot||'-')}`],pakai:[p.tahap==='rkpd'?'Pembanding penerima hibah yang tidak tercantum dalam RKPD':'Daftar penerima hibah dan bansos (BNBA, penerima berulang)'],warn:[],info:[],err:'',st:'ok',ds:[]};}return _frp.apply(this,arguments);};}
+{const _frp=fileReport;fileReport=function(f){if(f&&f.penPdf){const p=f.pen;return {kind:`Rekap Penerima Bantuan (PDF) ${p.tahap==='rkpd'?'tahap Penetapan RKPD':'APBD'} TA ${p.tahun}`,isi:[`${p.rows.length} penerima, jumlah ${fmtS(p.rows.reduce((s,r)=>s+r.v,0))}; tahap dikenali dari kaki halaman SIPD: ${esc(p.foot||'-')}`],pakai:[p.tahap==='rkpd'?'Pembanding penerima hibah yang tidak tercantum dalam RKPD':'Daftar penerima hibah dan bansos (BNBA, penerima berulang)'],warn:p.rows.length&&!p.rows.some(r=>r.v>0)?['Nilai seluruh penerima terbaca Rp0. Periksa kolom Jumlah pada berkas PDF; bila berkas memuat nilai, unggah Rekap 11 versi Excel dari SIPD sebagai pengganti.']:[],info:[],err:'',st:'ok',ds:[]};}return _frp.apply(this,arguments);};}
 
 rebuild();render();
 </script><!--/v39-->
