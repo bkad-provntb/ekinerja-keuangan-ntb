@@ -6750,7 +6750,7 @@ var XC_HH={};function xCheck(docs){
     var PH=[];for(const d of (docs||['sk','kk'])){try{const hh=d==='sk'?docSK():docKK();txt[d]=xcTxt(hh);XC_HH[d]=hh;if(d==='sk'){const re=/<span class="ph" data-kn="([^"]*)">([\s\S]*?)<\/span>/g;let m;const seen=new Map();while((m=re.exec(hh))){const ctx=xcTxt(hh.slice(Math.max(0,m.index-260),m.index)).replace(/\s+/g,' ').trim().slice(-110);const n=m[1].replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&amp;/g,'&');const k=xcTxt(m[2]).trim()+'|'+n;if(seen.has(k)){seen.get(k).c++;continue;}const o={s:xcTxt(m[2]).trim(),n,ctx,c:1};seen.set(k,o);PH.push(o);}}}catch(e){txt[d]=null;}}
     for(const t of C.tests){if(!XC_IDS.includes(t.id)&&t.grp!=='earmark')continue;if(t.status==='na')continue;
       const b=bT.get(t.id);const p=pct(t.ratio);const r={id:t.id,n:t.name,out:p,val:t.val,ber:b?pct(b.ratio):'–',doc:{},rs:null,st:'sama',why:[]};
-      if(!b||Math.abs((b.ratio||0)-(t.ratio||0))>5e-5||Math.abs((b.val||0)-(t.val||0))>1){r.st='beda';r.why.push(filt?`Beranda sedang disaring pada ${filt}; dokumen memakai seluruh SKPD`:`Beranda ${r.ber}, dokumen ${p} (Beranda memakai dasar angka ${keep.basis}, dokumen ${S.basis})`);}
+      if(!b||Math.abs((b.ratio||0)-(t.ratio||0))>5e-5||Math.abs((b.val||0)-(t.val||0))>1){r.st='beda';r.why.push(filt?`Beranda sedang disaring pada ${filt}; dokumen memakai seluruh SKPD`:`Beranda ${r.ber}, dokumen ${p}`+(keep.C&&keep.C.mode!==C.mode?` (Beranda memakai kolom ${keep.C.mode}, dokumen ${C.mode})`:' (kolom data sama; selisih berasal dari keadaan hitungan yang berubah, muat ulang halaman lalu periksa kembali)'));}
       for(const d in txt){if(txt[d]==null)continue;const ok=txt[d].includes(p);r.doc[d]=ok;if(!ok&&XC_IDS.includes(t.id)){r.st='beda';r.why.push(`persentase ${p} tidak ditemukan pada ${d==='sk'?'draf SK':'kertas kerja'}`);}}
       L.push(r);}
   }finally{S.skpd=keep.skpd;S.basis=keep.basis;C=keep.C;}
@@ -7826,5 +7826,19 @@ function sideGuard145(){try{const di=dsInfo();if(!di||!di.daerah||/fiktif/i.test
 /* naskah KUA/PPAS dan kelengkapan data: dokumen daerah lain tidak dihitung */
 {const _kp=kuaPpas;kuaPpas=function(){if(C&&C._kp!==undefined)return C._kp;const keep=S.docs;try{S.docs=(S.docs||[]).filter(d=>!docLain145(d));return _kp.apply(this,arguments);}finally{S.docs=keep;}};}
 {const _kl=kelengkapan;kelengkapan=function(){const keepD=S.docs,keepF=S.files;try{S.docs=(S.docs||[]).filter(d=>!docLain145(d));S.files=(S.files||[]).filter(f=>f.enabled!==false||!f._autoOff);return _kl.apply(this,arguments);}finally{S.docs=keepD;S.files=keepF;}};}
+</script>
+<script>
+/* v146 (6 Des 2026): satu keadaan hitungan untuk semua tampilan (berlaku untuk semua daerah).
+   Akar masalah: pengaman srcGuard (v143), sideGuard (v144), dan sideGuard145 (v145) dijalankan di dalam compute().
+   compute() juga dipanggil sementara untuk dataset lain (pembanding TA sebelumnya lewat snapshot/histC, peringkat antardaerah).
+   Pada hitungan sementara itu srcGuard menganggap angka SIPD TA berjalan (Lampiran Tematik, Rangkuman) sebagai "TA lain" lalu
+   menghapusnya dari isian ruang kerja, sehingga Beranda, draf SK, dan kertas kerja bisa memakai angka berbeda
+   (contoh Kab. Dompu 2027: pendidikan 6,61% vs 36,62%, BIPP 21,65% vs 15,46%).
+   Perbaikan: pengaman hanya bekerja untuk dataset ruang kerja yang aktif (S._wsDs); hitungan sementara untuk dataset lain
+   tidak boleh mengubah isian, status berkas, atau angka SIPD. Rumus, menu, dan format tidak berubah. */
+function tmpCalc146(){try{return S._wsDs!==undefined&&S._wsDs!==''&&S.ds!==S._wsDs;}catch(e){return false;}}
+{const _g1=srcGuard;srcGuard=function(){if(tmpCalc146())return;return _g1.apply(this,arguments);};}
+{const _g2=sideGuard;sideGuard=function(){if(tmpCalc146())return;return _g2.apply(this,arguments);};}
+{const _g3=sideGuard145;sideGuard145=function(){if(tmpCalc146())return;return _g3.apply(this,arguments);};}
 </script>
 </body></html>
