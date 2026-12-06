@@ -190,7 +190,7 @@ details summary{cursor:pointer;font-weight:600}
 
 <header class="top">
   <div class="wrap topin">
-    <div class="brandw"><span id="logoL" class="logo"></span><div class="brand"><b>E-KINERJA KEUANGAN KABUPATEN/KOTA</b><span>Provinsi Nusa Tenggara Barat · Bina Evaluasi Keuangan Kabupaten/Kota · <span id="appVer">Versi 149 (6 Desember 2026)</span></span></div><span id="logoR" class="logo"></span></div><input type="file" id="logoIn" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
+    <div class="brandw"><span id="logoL" class="logo"></span><div class="brand"><b>E-KINERJA KEUANGAN KABUPATEN/KOTA</b><span>Provinsi Nusa Tenggara Barat · Bina Evaluasi Keuangan Kabupaten/Kota · <span id="appVer">Versi 150 (6 Desember 2026)</span></span></div><span id="logoR" class="logo"></span></div><input type="file" id="logoIn" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
     <div class="ctrls">
       <label class="f">Daerah · tahun<select id="selDs"></select></label>
       <label class="f">Perangkat Daerah<select id="selSkpd"></select></label>
@@ -589,7 +589,7 @@ function processFile(f){const sh=f.sheets[f.sheet],raw=sh.raw,txt=sh.txt,m=effMa
   if(!f.tahap&&rows.length&&!rows.some(r=>r.murni)&&rows.some(r=>r.perubahan)&&!/perubahan|papbd|apbd-?p\b|pergeseran/i.test(f.name)){for(const r of rows){r.murni=r.perubahan;r.perubahan=0;}f.swapped=1;}
   f.stats={read,used:rows.length,parents,skipped,zero,zeroE,zeroZ:zero-zeroE,depth:rows.length?rows.filter(r=>r.kode.split('.').length>=6).length/rows.length:0};
   /* berkas belanja tahap RKPD atau KUA-PPAS: hanya dipakai sebagai pembanding per sub kegiatan, tidak masuk angka APBD */
-  {const dk=f.dok&&f.dok!=='auto'?f.dok:dokAuto(f);if(dk==='rkpd'||dk==='kuappas'){const sb={};for(const r of rows){if(!r.kode.startsWith('5'))continue;const sc=subCode(r)||String(r.sub||'').split(' ')[0];if(!sc)continue;const k=(r.skpdkode||r.skpd||'')+'|'+sc;const e=sb[k]||(sb[k]={opd:r.skpdkode||'',skpd:r.skpd||'',sc,n:subN(r),v:0});e.v+=(r.perubahan||r.murni||0);}
+  {const dk=f.dok&&f.dok!=='auto'?f.dok:dokAuto(f);if(dk==='rkpd'||dk==='kuappas'){const sb={};for(const r of rows){if(!r.kode.startsWith('5'))continue;const sc=subCode(r)||String(r.sub||'').split(' ')[0];if(!sc)continue;const k=(r.skpdkode||r.skpd||'')+'|'+sc;const e=sb[k]||(sb[k]={opd:r.skpdkode||'',skpd:r.skpd||'',sc,n:subN(r),v:0});if(!e.pn&&r.prog)e.pn=String(r.prog);if(!e.kn&&r.keg)e.kn=String(r.keg);e.v+=(r.perubahan||r.murni||0);}
     f.plan={tahap:dk,subs:sb,n:Object.keys(sb).length,v:Object.values(sb).reduce((t,e)=>t+e.v,0)};f.stats.used=0;f.stats.plan=1;return {rows:[],parentNames:{},leafNames:{}};}f.plan=null;}
   return {rows,parentNames,leafNames};}
 /* tahap dokumen perencanaan dari nama berkas atau judul lembar */
@@ -5303,7 +5303,7 @@ function kkFront(wb,o){const {di,X,body,J,FN}=o;const nT=X.list.length;const all
     const m=t.match(/^Tabel\s+(\d+)/);if(m&&(el.classList.contains('tcap')||t.length<200)){if(!grp[m[1]])grp[m[1]]={h2,h3};continue;}
     if(/^H[34]$/.test(el.tagName)&&/^[A-Z]\.\s+\S/.test(t)&&t.length<600)h3=t.replace(/:$/,'');}}catch(e){}
   /* sheet pendukung ditempatkan langsung setelah tabel SK yang didukungnya */
-  const SUP=[[/^Belanja Sumber TKD$/,/pendapatan transfer/i],[/^Tabel Kemiskinan/,/kemiskinan/i],[/^Tabel Stunting/,/stunting/i],[/^Tabel Pengendalian Inflasi$|^Tematik |^DB (Sub Kegiatan Tematik|Positive List)/,/inflasi/i],[/^Nomenklatur Sub Kegiatan$/,/jumlah program/i],[/^Verifikasi ADD$/,/alokasi dana desa.*informasi/i],[/^Gaji dan Tunjangan PPPK$/,/belanja pegawai/i],[/^Tabel 70A /,/konsistensi sub kegiatan/i],[/^Konsistensi Sub Kegiatan$/,/konsistensi sub kegiatan/i],[/^Sub Kegiatan Satu Rekening$/,/belanja pokok dan penunjang/i],[/^Perhitungan KKD$/,/jaminan kesehatan dprd/i],[/^Rincian Peruntukan Uang Jasa$/,/uang jasa|sub rincian objek/i]];
+  const SUP=[[/^Belanja Sumber TKD$/,/pendapatan transfer/i],[/^Tabel Kemiskinan/,/kemiskinan/i],[/^Tabel Stunting/,/stunting/i],[/^Tabel Pengendalian Inflasi$|^Tematik |^DB (Sub Kegiatan Tematik|Positive List)/,/inflasi/i],[/^Nomenklatur Sub Kegiatan$/,/jumlah program/i],[/^Verifikasi ADD$/,/alokasi dana desa.*informasi/i],[/^Gaji dan Tunjangan PPPK$/,/belanja pegawai/i],[/^Tabel 70A Sinkronisasi Program$/,/^konsistensi sub kegiatan/i],[/^Konsistensi Sub Kegiatan$/,/konsistensi sub kegiatan/i],[/^Sub Kegiatan Satu Rekening$/,/belanja pokok dan penunjang/i],[/^Perhitungan KKD$/,/jaminan kesehatan dprd/i],[/^Rincian Peruntukan Uang Jasa$/,/uang jasa|sub rincian objek/i]];
   const anc=new Map(),tail=[];for(const w of extra){let ix=-1;for(const [a,b] of SUP)if(a.test(w.name)){ix=X.list.findIndex(t=>b.test(t.title||''));break;}if(ix>=0){(anc.get(ix)||anc.set(ix,[]).get(ix)).push(w);w.ancN=X.list[ix].n;}else tail.push(w);}
   const TL=['Temuan','Bukti Temuan','Perhitungan Indikator','Uji Mutu','Kebutuhan Data'];tail.sort((a,b)=>{const x=TL.indexOf(a.name),y=TL.indexOf(b.name);return (x<0?99:x)-(y<0?99:y);});
   /* Cover */
@@ -5346,12 +5346,12 @@ function kkFront(wb,o){const {di,X,body,J,FN}=o;const nT=X.list.length;const all
   lk('RANGKUMAN KERTAS KERJA EVALUASI','Rangkuman',1,0);hd('TABEL SESUAI MUATAN KEPUTUSAN GUBERNUR (URUTAN TABEL SK)',0);
   let lh2=null,lh3=null;X.list.forEach((t,i)=>{const w=tblWs[i];if(!w)return;const gr=grp[t.n]||{h2:'',h3:''};
     if(gr.h2!==lh2){lh2=gr.h2;lh3=null;if(gr.h2)hd('BAB '+gr.h2.replace(/^([IVX]+)\.?\s+/,'$1 '),0);}
-    if(gr.h3&&gr.h3!==lh3){lh3=gr.h3;hd('    '+gr.h3,0);}lk(`Tabel ${t.n} ${slug(t.title)}`,w.name,0,8);for(const u of anc.get(i)||[])if(u.name==='Sub Kegiatan Satu Rekening')lk(`Penganggaran Sub Kegiatan dengan Satu Rekening Belanja (uraian SK BAB VII huruf c): ${u.name}`,u.name,0,8);});
+    if(gr.h3&&gr.h3!==lh3){lh3=gr.h3;hd('    '+gr.h3,0);}lk(`Tabel ${t.n} ${slug(t.title)}`,w.name,0,8);for(const u of anc.get(i)||[]){if(u.name==='Sub Kegiatan Satu Rekening')lk(`Penganggaran Sub Kegiatan dengan Satu Rekening Belanja (uraian SK BAB VII huruf c): ${u.name}`,u.name,0,8);else if(typeof SINK_WS!=='undefined'&&u.name===SINK_WS)lk(`${SINK_WS.replace(/^Tabel (\S+).*/,'Tabel $1')} Ketidaksinkronan Program, Kegiatan, dan Sub Kegiatan antara RKPD, KUA-PPAS, dan RAPBD (rincian Tabel 69, tanpa anggaran; tidak masuk SK)`,u.name,0,8);}});
   hd('LAMPIRAN KERJA EVALUATOR (TAMBAHAN, DI LUAR MUATAN SK)',0);
-  X.list.forEach((t,i)=>{for(const u of anc.get(i)||[])if(u.name!=='Sub Kegiatan Satu Rekening')lk(`Rincian pendukung Tabel ${t.n}: ${u.name}`,u.name,0,8);});for(const w of tail)lk(w.name,w.name,0,8);
+  X.list.forEach((t,i)=>{for(const u of anc.get(i)||[])if(u.name!=='Sub Kegiatan Satu Rekening'&&u.name!==(typeof SINK_WS!=='undefined'?SINK_WS:''))lk(`Rincian pendukung Tabel ${t.n}: ${u.name}`,u.name,0,8);});for(const w of tail)lk(w.name,w.name,0,8);
   /* urutan (v86): Cover dan Daftar Isi, lalu seluruh tabel sesuai urutan tabel Keputusan Gubernur, baru kemudian sheet tambahan:
      Rangkuman, rincian pendukung (urut tabel yang didukung), dan lampiran kerja evaluator */
-  let k=1;for(const w of [cv,dl,rk])w.orderNo=k++;const NXT=u=>u.name==='Sub Kegiatan Satu Rekening';tblWs.forEach((w,i)=>{if(w){w.orderNo=k++;for(const u of anc.get(i)||[])if(NXT(u))u.orderNo=k++;}});tblWs.forEach((w,i)=>{for(const u of anc.get(i)||[])if(!NXT(u))u.orderNo=k++;});for(const w of tail)w.orderNo=k++;}
+  let k=1;for(const w of [cv,dl,rk])w.orderNo=k++;const NXT=u=>u.name==='Sub Kegiatan Satu Rekening'||u.name===SINK_WS;tblWs.forEach((w,i)=>{if(w){w.orderNo=k++;for(const u of anc.get(i)||[])if(NXT(u))u.orderNo=k++;}});tblWs.forEach((w,i)=>{for(const u of anc.get(i)||[])if(!NXT(u))u.orderNo=k++;});for(const w of tail)w.orderNo=k++;}
 
 /* 25. v69: nomenklatur Keputusan Menteri Dalam Negeri Nomor 900.1-861 Tahun 2026 (sub kegiatan berlaku, dinonaktifkan, rekening baru) */
 let NOM=null;fetch('nomenklatur-861.json').then(r=>r.ok?r.json():null).then(j=>{if(j){NOM=j;nomMerge();if(C){C._nk=undefined;C._wk=null;C._gs=undefined;}try{render();}catch(e){}}}).catch(()=>{});
@@ -7892,20 +7892,56 @@ function sinkSub147(){if(jenis()!=='murni'||!C||!C.all)return null;const PR=plan
   const ord=use.map(p=>p[0]);L.sort((x,y)=>ord.indexOf(x.pola)-ord.indexOf(y.pola)||String(x.opd||x.skpd).localeCompare(String(y.opd||y.skpd))||x.sc.localeCompare(y.sc));
   const G=use.map(p=>({k:p[0],t:p[1],n:L.filter(x=>x.pola===p[0]).length,v:L.filter(x=>x.pola===p[0]).reduce((t,x)=>t+(x.a||x.k||x.r||0),0)}));
   const src=S.files.filter(f=>f.enabled&&f.plan).map(f=>f.name);return {L,G,PR:!!PR,PK:!!PK,src};}
-{const _tS147=temSheets;temSheets=function(wb){const r=_tS147.apply(this,arguments);try{if(jenis()==='murni'&&!wb.getWorksheet('Tabel 70A Sinkronisasi Sub Keg')){const Z=sinkSub147();if(Z){const di=dsInfo();
-  const ws=wb.addWorksheet('Tabel 70A Sinkronisasi Sub Keg',{views:[{state:'frozen',ySplit:6,showGridLines:false}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9}});
-  ws.columns=[{width:6},{width:24},{width:20},{width:52},{width:18},{width:18},{width:18},{width:46}];const b={top:{style:'thin'},bottom:{style:'thin'},left:{style:'thin'},right:{style:'thin'}};
-  ws.addRow(['Tabel 70A']).font={bold:true};ws.addRow(['Sinkronisasi Sub Kegiatan antartahap RKPD, KUA-PPAS, dan Rancangan APBD']).font={bold:true};ws.addRow([`${di.daerah} Tahun Anggaran ${di.ta}`]);
-  ws.addRow(['Sumber: Rekap 17 tahap Penetapan RKPD, Rekap 17 tahap Penetapan KUA-PPAS, dan Rekap 17 Rancangan APBD. Memuat sub kegiatan yang tidak ada pada salah satu tahap; sub kegiatan yang ada pada ketiga tahap dengan pagu berbeda dimuat pada Tabel 70. Pegangan evaluator, tidak masuk SK.']).font={italic:true,size:9};
-  if(Z.none){ws.addRow([]);ws.addRow(['','Rekap 17 tahap Penetapan RKPD dan/atau Penetapan KUA-PPAS belum diunggah. Unggah berkas SIPD tanpa mengubah nama berkas (tahap dikenali dari nama berkas).']);}
-  else{ws.addRow([]);const H=ws.addRow(['No','Kode OPD','Kode Sub Kegiatan','Uraian','RKPD (Rp)','KUA-PPAS (Rp)','Rancangan APBD (Rp)','Keterangan']);H.font={bold:true};H.eachCell(c=>{c.border=b;c.alignment={wrapText:true,vertical:'middle',horizontal:'center'};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFAFEEEE'}};});
-    const cv=(v,has)=>!has?'Berkas belum ada':Math.abs(v||0)>0.5?v:'Tidak ada';let no=0;
-    for(const g of Z.G){if(!g.n)continue;const gr=ws.addRow(['',`${g.t} (${g.n} sub kegiatan)`]);gr.font={bold:true};ws.mergeCells(gr.number,2,gr.number,8);gr.eachCell(c=>{c.border=b;c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF2F2F2'}};});
-      for(const x of Z.L.filter(y=>y.pola===g.k)){const rr=ws.addRow([++no,x.opd||x.skpd,x.sc,x.n,cv(x.r,Z.PR),cv(x.k,Z.PK),cv(x.a,1),g.t]);rr.eachCell(c=>{c.border=b;c.alignment={wrapText:true,vertical:'top'};});for(const i of [5,6,7]){const c=rr.getCell(i);if(typeof c.value==='number')c.numFmt='#,##0';else c.alignment={horizontal:'center',vertical:'top'};}}}
-    if(!no)ws.addRow(['','Seluruh sub kegiatan tercantum pada setiap tahap yang diunggah.']);
-    ws.addRow([]);ws.addRow(['','Berkas tahap: '+Z.src.join('; ')]).font={size:9,italic:true};}
-}}}catch(e){console.warn('sink147',e);}return r;};}
-{const _kf147=kkFront;kkFront=function(wb){const r=_kf147.apply(this,arguments);try{const w=wb.getWorksheet('Tabel 70A Sinkronisasi Sub Keg'),t=wb.worksheets.find(x=>/^Tabel 70(\s|$)/.test(x.name));if(w&&t&&t.orderNo!=null)w.orderNo=t.orderNo+0.5;}catch(e){}return r;};}
+/* v150 (6 Des 2026, permintaan pengguna): sheet KK tepat setelah Tabel 70 yang merinci ketidaksinkronan KEBERADAAN program,
+   kegiatan, dan sub kegiatan antartahap RKPD, KUA-PPAS, dan RAPBD (penyebab jumlah pada Tabel 69 berbeda). Tidak memuat pagu;
+   perbedaan anggaran tetap pada Tabel 70. Menggantikan sheet Tabel 70A v147 (daftar per OPD dengan pagu). Himpunan kode dihitung
+   dengan cara yang sama dengan Tabel 69 (cntKey; tahap RKPD/KUA-PPAS dari PLAN dengan pagu tidak nol; RAPBD dari data). Tidak masuk SK. */
+const SINK_WS='Tabel 70A Sinkronisasi Program';
+function sinkPKS(){if(jenis()!=='murni'||!C||!C.all)return null;const PR=PLAN('rkpd'),PK=PLAN('kuappas');const ST=[['r','RKPD',PR],['k','KUA-PPAS',PK],['a','RAPBD',1]];
+  const strip=x=>String(x||'').replace(/^\s*[\dX]+(\.[\dX]+)*\s*/,'').trim();const NM=(lv,c)=>{try{const t=NOM&&NOM[lv]&&NOM[lv][c];return t?t[0]:'';}catch(e){return '';}};
+  const L={prog:new Map(),keg:new Map(),sub:new Map()};
+  const put=(st,sc,skpd,ns,nk,np)=>{const s=cntKey(sc),k=s.split('.').slice(0,5).join('.'),p=s.split('.').slice(0,3).join('.');
+    for(const [lv,c,n] of [['sub',s,ns],['keg',k,nk],['prog',p,np]]){let o=L[lv].get(c);if(!o)L[lv].set(c,o={c,n:'',r:0,k:0,a:0,pd:{r:new Set(),k:new Set(),a:new Set()}});o[st]=1;if(!o.n&&n)o.n=n;if(skpd)o.pd[st].add(skpd);}};
+  for(const r of C.all){if(!r.kode.startsWith('5')||!vR(r))continue;const sc=subCode(r)||String(r.sub||'').split(' ')[0];if(!sc)continue;put('a',sc,r.skpd||r.skpdkode||'',subN(r),strip(r.keg),strip(r.prog));}
+  for(const [st,,P] of ST.slice(0,2))if(P)for(const e of Object.values(P)){if(!e.v||!e.sc)continue;put(st,e.sc,e.skpd||e.opd||'',e.n,strip(e.kn),strip(e.pn));}
+  for(const [lv,M] of Object.entries(L))for(const o of M.values()){if(!o.n)o.n=NM(lv,o.c)||NM(lv,o.c.replace(/^\d\.\d{2}\./,'X.XX.'))||'';if(o.c.startsWith('X.XX.')&&lv!=='sub'&&!o.n)o.n='(penunjang urusan, lintas bidang)';}
+  const has={r:!!PR,k:!!PK,a:true};const use=ST.filter(x=>has[x[0]]).map(x=>x[0]);
+  const pola=o=>use.map(s=>o[s]?1:0).join('');const lab=Object.fromEntries(ST.map(x=>[x[0],x[1]]));
+  const ket=o=>{const ada=use.filter(s=>o[s]).map(s=>lab[s]),tdk=use.filter(s=>!o[s]).map(s=>lab[s]);const j=a=>a.length<3?a.join(' dan '):a.slice(0,-1).join(', ')+', dan '+a[a.length-1];return ada.length===1?`Hanya ada di ${ada[0]}; tidak ada di ${j(tdk)}`:`Ada di ${j(ada)}; tidak ada di ${j(tdk)}`;};
+  const ordP=['001','011','101','110','100','010','01','10'];
+  const out={};for(const lv of ['prog','keg','sub']){const A=[...L[lv].values()];const cnt=Object.fromEntries(use.map(s=>[s,A.filter(o=>o[s]).length]));const all=A.filter(o=>use.every(s=>o[s])).length;
+    const D=A.filter(o=>!use.every(s=>o[s])).map(o=>({...o,pola:pola(o),ket:ket(o)}));
+    for(const o of D){if(lv==='prog')continue;const par=lv==='keg'?L.prog.get(o.c.split('.').slice(0,3).join('.')):L.keg.get(o.c.split('.').slice(0,5).join('.'));if(par&&pola(par)===o.pola)o.ind=lv==='keg'?'program induk juga tidak tercantum pada tahap tersebut':'kegiatan induk juga tidak tercantum pada tahap tersebut';}
+    D.sort((x,y)=>(ordP.indexOf(x.pola)-ordP.indexOf(y.pola))||x.c.localeCompare(y.c,undefined,{numeric:true}));out[lv]={cnt,all,D};}
+  const K=KONS();const src=S.files.filter(f=>f.enabled&&(f.plan||(f.l8)))
+    .map(f=>f.name);return {L:out,use,lab,has,K,src};}
+{const _tS150=temSheets;temSheets=function(wb){const r=_tS150.apply(this,arguments);try{if(jenis()==='murni'&&!wb.getWorksheet(SINK_WS)){const Z=sinkPKS();if(Z){const di=dsInfo();
+  const ws=wb.addWorksheet(SINK_WS,{views:[{state:'frozen',ySplit:4,showGridLines:false}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9}});
+  ws.columns=[{width:6},{width:22},{width:54},{width:13},{width:13},{width:13},{width:44},{width:46}];const b={top:{style:'thin'},bottom:{style:'thin'},left:{style:'thin'},right:{style:'thin'}};const HF={type:'pattern',pattern:'solid',fgColor:{argb:'FFAFEEEE'}},GF={type:'pattern',pattern:'solid',fgColor:{argb:'FFF2F2F2'}};
+  const nT=(SINK_WS.match(/^Tabel (\S+)/)||[])[1]||'';
+  ws.addRow([`Tabel ${nT}`]).font={bold:true};ws.addRow(['Ketidaksinkronan Program, Kegiatan, dan Sub Kegiatan antara RKPD, KUA-PPAS, dan RAPBD']).font={bold:true};ws.addRow([`${di.daerah} Tahun Anggaran ${di.ta}`]);
+  const nr=ws.addRow(['Rincian penyebab perbedaan Jumlah Program, Jumlah Kegiatan, dan Jumlah Sub Kegiatan pada Tabel 69: program, kegiatan, dan sub kegiatan yang tercantum pada suatu tahap tetapi tidak tercantum pada tahap lain. Tabel ini hanya membandingkan keberadaan (kode), tidak membandingkan anggaran; perbedaan anggaran dimuat pada Tabel 70. Pegangan evaluator, tidak masuk SK.']);nr.font={italic:true,size:9};ws.mergeCells(nr.number,1,nr.number,8);nr.alignment={wrapText:true,vertical:'top'};nr.height=40;
+  const miss=['r','k'].filter(s=>!Z.has[s]).map(s=>Z.lab[s]);
+  if(miss.length===2){ws.addRow([]);ws.addRow(['','Rekap 17 tahap Penetapan RKPD dan Penetapan KUA-PPAS (atau Lampiran VIII Perda APBD) belum diunggah, sehingga keberadaan program, kegiatan, dan sub kegiatan antartahap belum dapat dibandingkan. Unggah berkas SIPD tanpa mengubah nama berkas (tahap dikenali dari nama berkas).']);return r;}
+  const hdr=(cols)=>{const H=ws.addRow(cols);H.font={bold:true};H.eachCell(c=>{c.border=b;c.alignment={wrapText:true,vertical:'middle',horizontal:'center'};c.fill=HF;});};
+  const LV=[['prog','Program'],['keg','Kegiatan'],['sub','Sub Kegiatan']];
+  ws.addRow([]);ws.addRow(['A.','Rekonsiliasi dengan Tabel 69']).font={bold:true};hdr(['No','Uraian','','RKPD','KUA-PPAS','RAPBD','Keterangan','']);
+  const cv=(s,v)=>Z.has[s]?v:'Berkas belum ada';let no=0;
+  for(const [lv,nm] of LV){const X=Z.L[lv];const kk=Z.K&&Z.K[{prog:'program',keg:'kegiatan',sub:'subkegiatan'}[lv]];
+    const rows=[[`${++no}.`,`Jumlah ${nm} (dihitung dari berkas rincian)`,cv('r',X.cnt.r),cv('k',X.cnt.k),X.cnt.a,'Sama dengan Tabel 69'+(kk?' bila Tabel 69 dihitung dari Rekap 17':'')],
+      ['',`   tercantum pada seluruh tahap yang tersedia`,cv('r',X.all),cv('k',X.all),X.all,''],
+      ['',`   tidak tercantum pada tahap lain (rincian huruf ${({prog:'B',keg:'C',sub:'D'})[lv]})`,cv('r',X.D.filter(o=>o.r).length),cv('k',X.D.filter(o=>o.k).length),X.D.filter(o=>o.a).length,`${X.D.length} ${nm.toLowerCase()} berbeda keberadaannya antartahap`]];
+    if(kk)rows.push(['',`   Jumlah ${nm} pada Tabel 69 (Rekap Analisis Konsistensi SIPD)`,kk[0],kk[2],kk[4],'Bila berbeda dengan baris hasil hitung, telusuri pada rincian di bawah dan berkas SIPD']);
+    for(const v of rows){const rr=ws.addRow([v[0],v[1],'',v[2],v[3],v[4],v[5],'']);ws.mergeCells(rr.number,2,rr.number,3);ws.mergeCells(rr.number,7,rr.number,8);rr.eachCell({includeEmpty:true},(c,i)=>{if(i<=8){c.border=b;c.alignment={wrapText:true,vertical:'top',horizontal:i>=4&&i<=6?'center':'left'};}});if(/^Jumlah/.test(v[1]))rr.font={bold:true};}}
+  const PDF=(o)=>{const s=[...new Set([...o.pd.a,...o.pd.k,...o.pd.r])];return s.length>4?s.slice(0,4).join('; ')+`; dan ${s.length-4} perangkat daerah lain`:s.join('; ');};
+  const YN=(o,s)=>Z.has[s]?(o[s]?'Ada':'Tidak ada'):'Berkas belum ada';
+  for(const [lv,nm] of LV){const X=Z.L[lv];ws.addRow([]);ws.addRow([({prog:'B.',keg:'C.',sub:'D.'})[lv],`${nm} yang tidak tercantum pada seluruh tahap (${X.D.length} ${nm.toLowerCase()})`]).font={bold:true};
+    if(!X.D.length){ws.addRow(['',`Seluruh ${nm.toLowerCase()} tercantum pada setiap tahap yang tersedia.`]);continue;}
+    hdr(['No',`Kode ${nm}`,`Uraian ${nm}`,'RKPD','KUA-PPAS','RAPBD','Perangkat Daerah','Keterangan']);let g=null,i=0;
+    for(const o of X.D){if(o.pola!==g){g=o.pola;const n=X.D.filter(x=>x.pola===g).length;const gr=ws.addRow(['',`${o.ket} (${n} ${nm.toLowerCase()})`]);ws.mergeCells(gr.number,2,gr.number,8);gr.font={bold:true};gr.eachCell({includeEmpty:true},(c,j)=>{if(j<=8){c.border=b;c.fill=GF;}});}
+      const rr=ws.addRow([++i,o.c,o.n||'',YN(o,'r'),YN(o,'k'),YN(o,'a'),PDF(o),o.ket+(o.ind?'; '+o.ind:'')]);rr.eachCell({includeEmpty:true},(c,j)=>{if(j<=8){c.border=b;c.alignment={wrapText:true,vertical:'top',horizontal:j>=4&&j<=6?'center':'left'};if(j>=4&&j<=6&&c.value==='Tidak ada')c.font={color:{argb:'FFC00000'}};}});}}
+  ws.addRow([]);const cr=ws.addRow(['','Cara hitung: kode sub kegiatan dihitung sekali walaupun dianggarkan pada beberapa perangkat daerah (sama dengan Tabel 69); kode penunjang urusan (bidang .01) dibaca sebagai X.XX; kegiatan = 5 segmen kode pertama, program = 3 segmen kode pertama. RKPD dan KUA-PPAS hanya memuat sub kegiatan yang berpagu. Berkas: '+(Z.src.join('; ')||'-')+'.']);cr.font={size:9,italic:true};ws.mergeCells(cr.number,2,cr.number,8);cr.alignment={wrapText:true,vertical:'top'};cr.height=42;
+}}}catch(e){console.warn('sink150',e);}return r;};}
 </script>
 <script>
 /* v148 (6 Des 2026): tahun anggaran Lampiran I dan Lampiran II Perda/Perkada Penjabaran (berlaku untuk semua daerah).
