@@ -7191,9 +7191,14 @@ function l8Src(ta){ta=String(ta||'');const di=dsInfo();const okD=x=>!x.daerah||!
 const L8_OPD=/^\d\.\d{2}\.\d\.\d{2}\.\d\.\d{2}\.\d{2}\.\d{4}$/,L8_SUB=/^[\dX]\.[\dX]{2}\.\d{2}\.2\.\d{2}\.\d{4}$/;
 const l8Skpd=c=>String(c||'').replace(/\.\d{4}$/,'.0000');
 const L8_PK=/^[\dX]\.[\dX]{2}\.\d{2}(?:\.2\.\d{2})?$/;
-function l8Build(items,ta,daerah){const out={ta,daerah,rkpd:{},kua:{},apbd:{},n:0,nm:{},xs:[],pn:{}};let opd='',skpd='';
-  for(const it of items){const c=String(it.code||'').trim();if(L8_OPD.test(c)){opd=c;skpd=String(it.name||'').trim();out.nm[c]=skpd;continue;}if(L8_PK.test(c)){if(!out.pn[c]&&it.name)out.pn[c]=String(it.name).trim();continue;}if(!L8_SUB.test(c)||!opd)continue;
+function l8Build(items,ta,daerah){const out={ta,daerah,rkpd:{},kua:{},apbd:{},n:0,nm:{},xs:[],pn:{},hk:{}};let opd='',skpd='';
+  for(const it of items){const c=String(it.code||'').trim();if(L8_OPD.test(c)){opd=c;skpd=String(it.name||'').trim();out.nm[c]=skpd;continue;}if(L8_PK.test(c)){if(!out.pn[c]&&it.name)out.pn[c]=String(it.name).trim();if(opd&&c.split('.').length===5&&[it.r,it.k,it.a].some(v=>typeof v==='number'&&isFinite(v))){const h=out.hk[opd+'|'+c]||(out.hk[opd+'|'+c]={r:0,k:0,a:0});h.r+=+it.r||0;h.k+=+it.k||0;h.a+=+it.a||0;}continue;}if(!L8_SUB.test(c)||!opd)continue;
     const k=opd+'|'+c;const put=(o,v)=>{const e=o[k]||(o[k]={opd,skpd,sc:c,n:String(it.name||'').trim(),v:0});e.v+=v||0;};put(out.rkpd,it.r);put(out.kua,it.k);put(out.apbd,it.a);out.n++;}
+  /* v155: kendali pembacaan: jumlah sub kegiatan per kegiatan pada setiap SKPD/unit dibandingkan dengan baris kegiatan pada Lampiran VIII
+     (baris terlewat atau uraian/angka terbaca salah tampak sebagai selisih) */
+  try{const sm={};for(const [st,m] of [['r',out.rkpd],['k',out.kua],['a',out.apbd]])for(const e of Object.values(m)){const g=e.opd+'|'+e.sc.split('.').slice(0,5).join('.');(sm[g]||(sm[g]={r:0,k:0,a:0}))[st]+=e.v||0;}
+    const bad=[];let n=0;for(const [g,h] of Object.entries(out.hk)){n++;const x=sm[g]||{r:0,k:0,a:0};const d=['r','k','a'].map(s=>Math.round((h[s]-x[s])*100)/100);if(d.some(v=>Math.abs(v)>1))bad.push({g,opd:g.split('|')[0],c:g.split('|')[1],h,x,d});}
+    out.ctl={n,bad};}catch(e){console.warn('l8ctl',e);}
   l8Fix(out);return out.n?out:null;}
 /* RKPD mencatat sub kegiatan penunjang dengan kode X.XX (lintas urusan), sedangkan PPAS dan Rancangan APBD memakai kode bidang urusan SKPD: dipasangkan dalam SKPD/unit yang sama menurut kode program 01, kegiatan, dan sub kegiatan */
 function l8Fix(o){const by={};for(const [k,e] of Object.entries(o.rkpd)){(by[e.opd]||(by[e.opd]=[])).push(k);}
@@ -7201,14 +7206,25 @@ function l8Fix(o){const by={};for(const [k,e] of Object.entries(o.rkpd)){(by[e.o
     const cand=ks.filter(k=>k!==kx&&!o.rkpd[k].sc.startsWith('X.')&&o.rkpd[k].sc.slice(4)===suf&&!o.rkpd[k].v&&((o.kua[k]&&o.kua[k].v)||(o.apbd[k]&&o.apbd[k].v)));if(!cand.length)continue;
     const t=cand.sort((a,b)=>((o.apbd[b]&&o.apbd[b].v)||0)-((o.apbd[a]&&o.apbd[a].v)||0))[0];o.rkpd[t].v=o.rkpd[kx].v;o.rkpd[t].xFrom=o.rkpd[kx].sc;o.xs.push({opd,skpd:o.rkpd[t].skpd,from:o.rkpd[kx].sc,to:o.rkpd[t].sc,v:o.rkpd[kx].v});o.rkpd[kx].v=0;o.rkpd[kx].xTo=o.rkpd[t].sc;}}}
 /* sub kegiatan pada Rancangan APBD yang tidak ada (pagu RKPD nol) di RKPD, dikelompokkan per SKPD */
-function l8Tidak(o){if(!o)return null;const G=/penyediaan gaji dan tunjangan/i;const L=[],gj=[];
-  const gR={};for(const [k,e] of Object.entries(o.rkpd))if(G.test(e.n)){const a=(o.apbd[k]&&o.apbd[k].v)||0,p=(o.kua[k]&&o.kua[k].v)||0;const g=gR[e.opd]||(gR[e.opd]={r:0,a:0,p:0});g.r+=e.v;g.a+=a;g.p+=p;}
-  /* v154: Penyediaan Gaji dan Tunjangan dikecualikan hanya bila pagu RKPD sub kegiatan gaji lain pada SKPD/unit yang sama berkurang
-     dan berpindah ke sub kegiatan ini (pengurangan >= 50% pagu Rancangan APBD sub kegiatan ini; contoh Kab. Bima 2027). Sub kegiatan gaji
-     yang benar-benar bertambah (pagu gaji lain tidak berkurang; contoh Kab. Dompu 2027 Gaji dan Tunjangan Bidang Pendidikan) tetap dicantumkan. */
-  const gTurun={};for(const [k,e] of Object.entries(o.rkpd))if(G.test(e.n)&&e.v){const a=(o.apbd[k]&&o.apbd[k].v)||0;gTurun[e.opd]=(gTurun[e.opd]||0)+Math.max(0,e.v-a);}
-  for(const [k,e] of Object.entries(o.rkpd)){const a=(o.apbd[k]&&o.apbd[k].v)||0;if(e.v||!a||e.sc.startsWith('X.'))continue;const p=(o.kua[k]&&o.kua[k].v)||0;const x={opd:e.opd,skpd:l8Skpd(e.opd),sc:e.sc,n:e.n,r:0,k:p,a};
-    if(G.test(e.n)){const g=gR[e.opd];if(g&&g.r>0&&(gTurun[e.opd]||0)>=0.5*a){gj.push({...x,gr:g.r,turun:gTurun[e.opd]});continue;}}L.push(x);}
+function l8Tidak(o){if(!o)return null;const G=/penyediaan gaji dan tunjangan|gaji dan tunjangan|tambahan penghasilan/i;const L=[],gj=[];
+  /* v155: identifikasi pergeseran pagu berbasis bukti (umum untuk semua daerah dan semua sub kegiatan):
+     sub kegiatan X (RKPD Rp0, Rancangan APBD > 0) dipasangkan dengan sub kegiatan Y pada SKPD/unit dan kegiatan yang sama bila
+     pagu Y berkurang dari RKPD ke Rancangan APBD sebesar pagu X (selisih paling banyak 10%) dan pengurangan itu paling sedikit 50% pagu RKPD Y.
+     Setiap Y dipakai sekali (pasangan terdekat). Pasangan dicatat sebagai indikasi pergeseran pagu; sub kegiatan tetap tercantum pada Tabel 70.
+     Pengecualian dari Tabel 70 hanya untuk belanja gaji dan tunjangan (belanja pegawai yang wajib dan mengikat) yang terbukti berpindah
+     dari sub kegiatan gaji pada SKPD/unit yang sama (contoh Kab. Bima 2027: Gaji ASN Rp659,49 M menjadi Rp30,68 M, Gaji Bidang Pendidikan
+     Rp0 menjadi Rp624,93 M). Gaji yang benar-benar bertambah (contoh Kab. Dompu 2027: Gaji ASN tidak berkurang) tetap tercantum. */
+  const V=(m,k)=>(m[k]&&m[k].v)||0;const keg=sc=>sc.split('.').slice(0,5).join('.');const C=[],Y=new Map();
+  for(const [k,e] of Object.entries(o.rkpd)){if(e.sc.startsWith('X.'))continue;const a=V(o.apbd,k);
+    if(!e.v&&a>0)C.push({k,e,a});else if(e.v>0&&e.v-a>0){const g=e.opd+'|'+keg(e.sc);(Y.get(g)||Y.set(g,[]).get(g)).push({k,e,a,d:e.v-a});}}
+  const used=new Set();const P=[];for(const c of C){for(const y of Y.get(c.e.opd+'|'+keg(c.e.sc))||[]){const df=Math.abs(y.d-c.a);if(df<=0.1*c.a&&y.d>=0.5*y.e.v)P.push({c,y,df});}}
+  P.sort((p,q)=>p.df-q.df);const pair=new Map();for(const p of P){if(pair.has(p.c.k)||used.has(p.y.k))continue;pair.set(p.c.k,p.y);used.add(p.y.k);}
+  /* gaji dan tunjangan: cukup bukti pengurangan sub kegiatan gaji asal paling sedikit 90% pagu sub kegiatan baru dan paling sedikit 50% pagu RKPD asal
+     (contoh Kota Mataram 2027: Gaji ASN Rp427,33 M menjadi Rp13,94 M, Gaji Bidang Pendidikan Rp0 menjadi Rp296,37 M) */
+  for(const c of C){if(pair.has(c.k)||!G.test(c.e.n))continue;const ys=(Y.get(c.e.opd+'|'+keg(c.e.sc))||[]).filter(y=>!used.has(y.k)&&G.test(y.e.n)&&y.d>=0.9*c.a&&y.d>=0.5*y.e.v).sort((p,q)=>q.d-p.d);if(ys.length){pair.set(c.k,ys[0]);used.add(ys[0].k);}}
+  for(const c of C){const e=c.e,a=c.a,p=V(o.kua,c.k);const y=pair.get(c.k);const x={opd:e.opd,skpd:l8Skpd(e.opd),sc:e.sc,n:e.n,r:0,k:p,a};
+    if(y)x.geser={sc:y.e.sc,n:y.e.n,r:y.e.v,a:y.a,d:y.d};
+    if(y&&G.test(e.n)&&G.test(y.e.n)){gj.push({...x,gr:y.e.v,turun:y.d,from:y.e.sc});continue;}L.push(x);}
   const nm=c=>o.nm[c]||'';L.sort((x,y)=>x.skpd.localeCompare(y.skpd)||x.opd.localeCompare(y.opd)||x.sc.localeCompare(y.sc));
   return {L,gj,xs:o.xs||[],nm,v:L.reduce((s,x)=>s+x.a,0)};}
 function l8Cur(){const ta=String(dsInfo().ta||'');const L=typeof l8Src==='function'?l8Src(ta):[];return L.length?L[0].l8:null;}
@@ -7231,7 +7247,7 @@ l8Text=function(T){const z=String(T||'');if(!/SINKRONISASI PROGRAM,?\s*KEGIATAN 
   const AMT=/^\d{1,3}(?:\.\d{3})*,\d{2}(\s+\d{1,3}(?:\.\d{3})*,\d{2})*$/;const CODE=/^[\dX]+(?:\.[\dX]+)*(?:\s|$)/;
   const cont=(i,it)=>{let n=0;for(let j=i+1;j<L.length&&n<5;j++){const x=L[j];if(!x||CODE.test(x)||AMT.test(x)||HDX.test(x)||HDU.test(x))break;it.name=(String(it.name||'').trim()+' '+x).trim();n++;}};
   for(let i=0;i<L.length;i++){const l=L[i];let m=l.match(reF);if(m){const it={code:m[1],name:m[2],r:num(m[3]),k:num(m[4]),a:num(m[5])};cont(i,it);items.push(it);continue;}
-    {const q=l.match(/^([\dX]\.[\dX]{2}\.\d{2}(?:\.2\.\d{2})?)\s+(\D.*)$/);if(q&&L8_PK.test(q[1])){const it={code:q[1],name:q[2].replace(/\s*\d{1,3}(?:\.\d{3})*,\d{2}.*$/,'')};cont(i,it);items.push(it);continue;}}
+    {const q=l.match(/^([\dX]\.[\dX]{2}\.\d{2}(?:\.2\.\d{2})?)\s+(\D.*)$/);if(q&&L8_PK.test(q[1])){const it={code:q[1],name:q[2].replace(/\s*\d{1,3}(?:\.\d{3})*,\d{2}.*$/,'')};const mm=q[2].match(new RegExp('\\s*'+AM+'\\s+'+AM+'\\s+'+AM+'\\s*$'));const nx=mm?null:[L[i+1]||'',L[i+2]||'',L[i+3]||''].find(x=>reA.test(x));const qq=mm?[0,mm[1],mm[2],mm[3]]:nx?nx.match(reA):null;if(qq){it.r=num(qq[1]);it.k=num(qq[2]);it.a=num(qq[3]);}cont(i,it);items.push(it);continue;}}
     m=l.match(reC);if(!m)continue;const nx=[L[i+1]||'',L[i+2]||''].find(x=>reA.test(x));if(nx){const q=nx.match(reA);const it={code:m[1],name:m[2].replace(/\s*\d{1,3}(?:\.\d{3})*,\d{2}.*$/,''),r:num(q[1]),k:num(q[2]),a:num(q[3])};if(L[i+1]!==nx&&!CODE.test(L[i+1]||'')&&!HDX.test(L[i+1]||'')&&!HDU.test(L[i+1]||''))it.name+=' '+L[i+1];cont(L.indexOf(nx,i+1),it);items.push(it);}else if(L8_OPD.test(m[1]))items.push({code:m[1],name:m[2].replace(/\s*\d{1,3}(?:\.\d{3})*,\d{2}.*$/,''),r:0,k:0,a:0});}
   const o=l8Build(items,ta,dm?normDaerah(dm[1]):'');if(o)o.src='pdf';return o;};
 /* panel Telaah dan sheet kertas kerja */
@@ -8076,7 +8092,7 @@ const T70_TI=/^konsistensi sub kegiatan dalam rkpd/i;
     if(!rows.length)rows.push([{t:'Seluruh sub kegiatan Rancangan APBD tercantum dalam RKPD.',cs:5}]);
     const det=[];if(T.xs.length||T.gj.length)det.push({title:'Pasangan yang ditemukan pada Lampiran VIII (tidak termasuk daftar di atas)',head:['Kode SKPD/Unit','SKPD/Unit','Kode pada RKPD','Kode pada PPAS/Rancangan APBD','Pagu RKPD (Rp)','Alasan'],
       rows:[...T.xs.map(x=>[x.opd,T.nm(x.opd)||x.skpd,x.from,x.to,x.v,'Kode X.XX pada RKPD dipasangkan: SKPD/unit sama, sisa kode (program 01, kegiatan, sub kegiatan) sama, pagu RKPD kode bidang urusan Rp0 sedangkan PPAS/Rancangan APBD berpagu']),
-        ...T.gj.map(x=>[x.opd,T.nm(x.opd)||'',x.sc,'(sub kegiatan gaji lain pada SKPD yang sama)',x.gr,`Penyediaan Gaji dan Tunjangan: pagu RKPD Rp0 pada kode ini, pagu Rancangan APBD Rp${fmt(x.a)}; pagu RKPD sub kegiatan gaji lain pada SKPD yang sama berkurang Rp${fmt(x.turun||0)} dan berpindah ke kode ini`])]});
+        ...T.gj.map(x=>[x.opd,T.nm(x.opd)||'',x.sc,'(sub kegiatan gaji lain pada SKPD yang sama)',x.gr,`Gaji dan tunjangan (belanja pegawai wajib dan mengikat): pagu RKPD Rp0 pada kode ini, pagu Rancangan APBD Rp${fmt(x.a)}; pagu sub kegiatan ${x.from||'gaji lain'} pada SKPD yang sama berkurang Rp${fmt(x.turun||0)} dan berpindah ke kode ini`])]});
     S._kk70=1;const nS=new Set(T.L.map(x=>x.skpd)).size;
     return {...t,head:['Kode','Unit, Urusan, Bidang Urusan, Program, Kegiatan dan Sub Kegiatan','RKPD (Rp)','PPAS (Rp)','Rancangan APBD (Rp)'],rows,
       o:{...t.o,det,note:`Sub kegiatan pada Rancangan APBD yang tidak ada (pagu Rp0) dalam RKPD: ${fmt(T.L.length)} sub kegiatan pada ${fmt(nS)} perangkat daerah, pagu Rancangan APBD Rp${fmt(T.v)}${T.L.some(x=>x.k)?`; ${fmt(T.L.filter(x=>x.k).length)} di antaranya sudah ada dalam PPAS`:''}. Sub kegiatan unit (Puskesmas, rumah sakit, sekolah, dan sejenisnya) ditampilkan di bawah SKPD induknya dengan nama unit dalam kurung. Rincian keberadaan program, kegiatan, dan sub kegiatan pada setiap tahap ada pada Tabel 70A.`,
@@ -8126,7 +8142,7 @@ function sink8Sheet(wb,Z){const di=dsInfo();const NC=12;const ws=wb.addWorksheet
         if(lv==='prog'){const ch=[all.keg.filter(y=>y.opd===x.opd&&y.c.startsWith(x.c+'.')&&y.p===p).length+' kegiatan',all.sub.filter(y=>y.opd===x.opd&&y.c.startsWith(x.c+'.')&&y.p===p).length+' sub kegiatan'];ket+=`; berdampak pada ${ch.join(' dan ')} di bawahnya (bagian D dan E)`;}
         if(lv==='keg'){ket+=`; ${all.sub.filter(y=>y.opd===x.opd&&y.c.startsWith(x.c+'.')&&y.p===p).length} sub kegiatan di bawahnya berkategori sama (bagian E)`;const pr=by.prog.get(x.opd+'|'+pc);ket+=pr&&pr.p===p?'; program induknya berkategori sama (bagian C)':pr&&pr.p==='111'?'; program induknya ada pada ketiga tahap':'; program induknya: '+(pr?PN[pr.p]:'-');}
         if(lv==='sub'){const kg=by.keg.get(x.opd+'|'+kc),pr=by.prog.get(x.opd+'|'+pc);if(pr&&pr.p===p)ket+='; program induknya berkategori sama (bagian C)';else if(kg&&kg.p===p)ket+='; kegiatan induknya berkategori sama (bagian D)';else ket+=kg&&kg.p==='111'?'; kegiatan induknya ada pada ketiga tahap':'; kegiatan induknya: '+(kg?PN[kg.p]:'-');
-          if(!x.r&&x.a&&!x.gj)ket+='; tercantum pada Tabel 70';if(x.gj)ket+=`; tidak dicantumkan pada Tabel 70 karena pagu RKPD sub kegiatan gaji lain pada perangkat daerah yang sama berkurang Rp${fmt(x.gj.turun||0)} dan berpindah ke kode ini`;if(x.xs)ket+=`; dalam RKPD dicatat dengan kode ${x.xs.from}`;}
+          if(!x.r&&x.a&&!x.gj)ket+='; tercantum pada Tabel 70';if(x.gj)ket+=`; tidak dicantumkan pada Tabel 70 karena pagu RKPD sub kegiatan gaji lain pada perangkat daerah yang sama berkurang Rp${fmt(x.gj.turun||0)} dan berpindah ke kode ini`;if(x.xs)ket+=`; dalam RKPD dicatat dengan kode ${x.xs.from}`;if(x.geser)ket+=`; indikasi pergeseran pagu dari ${x.geser.sc} ${x.geser.n} (RKPD Rp${fmt(x.geser.r)}, Rancangan APBD Rp${fmt(x.geser.a)})`;}
         const rr=box([++n,Z.pdN(x),pc,nm('prog',x.opd,pc),kc,kc?nm('keg',x.opd,kc):'',sc,sc?(x.n||''):'',YN(x,'r'),YN(x,'k'),YN(x,'a'),ket],{center:[1,9,10,11]});
         for(const j of [9,10,11]){const v=rr.getCell(j).value;rr.getCell(j).font=v==='Tidak ada'?RED:{...GRN};}}}}
   /* F: rekap per perangkat daerah (SKPD induk) */
@@ -8141,5 +8157,37 @@ function sink8Sheet(wb,Z){const di=dsInfo();const NC=12;const ws=wb.addWorksheet
   ws.addRow([]);txt(`Cara hitung: setiap baris Lampiran VIII dibaca per perangkat daerah/unit; ada pada suatu tahap bila pagu pada kolom tahap tersebut lebih dari Rp0. Kegiatan = 5 segmen kode pertama, program = 3 segmen kode pertama, pada perangkat daerah/unit yang sama. Sub kegiatan penunjang yang dalam RKPD dicatat dengan kode X.XX dipasangkan dengan kode bidang urusan pada perangkat daerah yang sama (${Z.T.xs.length} pasangan). Berkas: ${Z.src.join('; ')||'-'}.`,{font:{size:9,italic:true}});
   return ws;}
 {const _tS154=temSheets;temSheets=function(wb){try{if(jenis()==='murni'&&!wb.getWorksheet(SINK_WS)){const Z=sinkL8();if(Z)sink8Sheet(wb,Z);}}catch(e){console.warn('sink154',e);}const r=_tS154.apply(this,arguments);S._kk70=0;return r;};}
+</script>
+<script>
+/* v155 (7 Des 2026, arahan pengguna: pertajam identifikasi dan perkuat pembacaan berkas Lampiran VIII):
+   (1) indikasi pergeseran pagu berbasis bukti (l8Tidak), (2) kendali pembacaan per kegiatan (out.ctl), (3) perbedaan versi Lampiran VIII
+   PDF dan Excel untuk daerah dan TA yang sama (Excel tetap dipakai). Ditampilkan pada Tabel 70 kertas kerja, panel Telaah, Tabel 70A, dan Hal yang Perlu Dicek. */
+function l8Versi(){try{const ta=String(dsInfo().ta||''),di=dsInfo();const okD=x=>!x.daerah||!di.daerah||norm(normDaerah(x.daerah))===norm(normDaerah(di.daerah));
+  const X=S.files.filter(f=>f.enabled&&f.l8&&(!f.l8.ta||!ta||String(f.l8.ta)===ta)&&okD(f.l8)),P=(S.docs||[]).filter(d=>d.l8&&(!d.l8.ta||!ta||String(d.l8.ta)===ta)&&okD(d.l8));if(!X.length||!P.length)return null;
+  const a=X[0].l8,b=P[P.length-1].l8;const sum=(o,m)=>Object.values(o[m]).reduce((t,e)=>t+(e.v||0),0);const tot=['rkpd','kua','apbd'].map(m=>[sum(a,m),sum(b,m)]);
+  const keys=new Set([...Object.keys(a.apbd),...Object.keys(b.apbd),...Object.keys(a.rkpd),...Object.keys(b.rkpd)]);const D=[];const V=(o,m,k)=>(o[m][k]&&o[m][k].v)||0;
+  for(const k of keys){const va=['rkpd','kua','apbd'].map(m=>V(a,m,k)),vb=['rkpd','kua','apbd'].map(m=>V(b,m,k));if(va.some((v,i)=>Math.abs(v-vb[i])>1)){const e=a.rkpd[k]||a.apbd[k]||b.rkpd[k]||b.apbd[k];D.push({k,opd:e.opd,sc:e.sc,n:e.n,va,vb});}}
+  D.sort((x,y)=>Math.abs(y.va[2]-y.vb[2])-Math.abs(x.va[2]-x.vb[2]));return {xf:X[0].name,pf:P[P.length-1].name||P[P.length-1].file||'PDF',tot,D,beda:D.length>0||tot.some(([x,y])=>Math.abs(x-y)>1)};}catch(e){console.warn('l8Versi',e);return null;}}
+{const _kf155=kkFull;kkFull=function(list){const L=_kf155.apply(this,arguments);try{const o=l8Cur();const T=o?l8Tidak(o):null;if(!T||!S._kk70)return L;const VS=l8Versi();
+  return L.map(t=>{if(!T70_TI.test(String(t.title||'')))return t;const det=[...(t.o.det||[])];const G=T.L.filter(x=>x.geser);
+    if(G.length)det.push({title:`Indikasi pergeseran pagu antarsub kegiatan (${G.length} sub kegiatan; tetap tercantum pada daftar di atas)`,head:['SKPD/Unit','Sub kegiatan yang tidak ada di RKPD','Rancangan APBD (Rp)','Sub kegiatan asal pada kegiatan yang sama','RKPD (Rp)','Rancangan APBD (Rp)','Pengurangan (Rp)','Keterangan'],
+      rows:[...G.map(x=>[T.nm(x.opd)||x.opd,x.sc+' '+x.n,x.a,x.geser.sc+' '+x.geser.n,x.geser.r,x.geser.a,x.geser.d,'Pagu sub kegiatan asal berkurang sebesar pagu sub kegiatan ini (selisih paling banyak 10%) dan paling sedikit separuh pagu RKPD-nya; konfirmasi dasar pergeseran dan perubahan RKPD']),{b:1,c:[{t:'Jumlah',cs:2},G.reduce((s,x)=>s+x.a,0),'',G.reduce((s,x)=>s+x.geser.r,0),G.reduce((s,x)=>s+x.geser.a,0),G.reduce((s,x)=>s+x.geser.d,0),'']}]});
+    const ct=o.ctl;if(ct&&ct.bad.length)det.push({title:`Kendali pembacaan Lampiran VIII: ${ct.bad.length} dari ${ct.n} baris kegiatan tidak sama dengan jumlah sub kegiatannya`,head:['SKPD/Unit','Kode Kegiatan','Kegiatan','Baris kegiatan RKPD/PPAS/RAPBD (Rp)','Jumlah sub kegiatan RKPD/PPAS/RAPBD (Rp)','Selisih RKPD (Rp)','Selisih PPAS (Rp)','Selisih RAPBD (Rp)'],
+      rows:[...ct.bad.slice(0,200).map(x=>[o.nm[x.opd]||x.opd,x.c,(o.pn&&o.pn[x.c])||'',[x.h.r,x.h.k,x.h.a].map(v=>fmt(v)).join(' / '),[x.x.r,x.x.k,x.x.a].map(v=>fmt(v)).join(' / '),x.d[0],x.d[1],x.d[2]]),{b:1,c:[{t:'Periksa baris Lampiran VIII pada kegiatan di atas (baris terlewat, terlipat, atau angka terbaca salah).',cs:8}]}]});
+    if(VS&&VS.beda)det.push({title:`Perbedaan versi Lampiran VIII: ${VS.xf} (dipakai) dan ${VS.pf}`,head:['SKPD/Unit','Kode Sub Kegiatan','Sub Kegiatan','Excel RKPD/PPAS/RAPBD (Rp)','PDF RKPD/PPAS/RAPBD (Rp)','Selisih RAPBD (Rp)','',''],
+      rows:[...VS.D.slice(0,200).map(x=>[o.nm[x.opd]||x.opd,x.sc,x.n,x.va.map(v=>fmt(v)).join(' / '),x.vb.map(v=>fmt(v)).join(' / '),x.va[2]-x.vb[2],'','']),{b:1,c:[{t:`Jumlah Excel RKPD/PPAS/RAPBD: ${VS.tot.map(v=>fmt(v[0])).join(' / ')}; PDF: ${VS.tot.map(v=>fmt(v[1])).join(' / ')}. ${VS.D.length} sub kegiatan berbeda${VS.D.length>200?' (200 terbesar ditampilkan)':''}. Pastikan versi Lampiran VIII yang sama dengan Raperda yang dievaluasi.`,cs:8}]}]});
+    const add=[ct?(ct.bad.length?`Kendali pembacaan: ${ct.bad.length} dari ${ct.n} baris kegiatan berselisih dengan jumlah sub kegiatannya (rincian di bawah).`:`Kendali pembacaan: ${ct.n} baris kegiatan sama dengan jumlah sub kegiatannya.`):'',G.length?`${G.length} sub kegiatan berindikasi pergeseran pagu dari sub kegiatan lain pada kegiatan yang sama (rincian di bawah).`:'',VS&&VS.beda?`Lampiran VIII Excel dan PDF berbeda versi (${VS.D.length} sub kegiatan); yang dipakai Excel.`:''].filter(Boolean).join(' ');
+    return {...t,o:{...t.o,det,note:(t.o.note||'')+(add?' '+add:'')}};});}catch(e){console.warn('kk155',e);return L;}};}
+/* panel Telaah: tambahan keterangan */
+{const _h155=l8TidakH;l8TidakH=function(){let h=_h155.apply(this,arguments);try{if(!h)return h;const o=l8Cur(),T=l8Tidak(o),VS=l8Versi();const G=T.L.filter(x=>x.geser);const p=[];
+  if(G.length)p.push(`<b>Indikasi pergeseran pagu</b> (${G.length}): `+G.map(x=>`${esc(x.sc)} Rp${fmt(x.a)} dari ${esc(x.geser.sc)} (RKPD Rp${fmt(x.geser.r)}, Rancangan APBD Rp${fmt(x.geser.a)})`).join('; ')+'.');
+  if(o.ctl)p.push(o.ctl.bad.length?`<span class="pill warn">Kendali pembacaan</span> ${o.ctl.bad.length} dari ${o.ctl.n} baris kegiatan Lampiran VIII tidak sama dengan jumlah sub kegiatannya: ${o.ctl.bad.slice(0,5).map(x=>esc(x.c)+' ('+esc(o.nm[x.opd]||x.opd)+')').join('; ')}${o.ctl.bad.length>5?'; dan lainnya':''}.`:`<span class="pill ok">Kendali pembacaan</span> ${o.ctl.n} baris kegiatan sama dengan jumlah sub kegiatannya.`);
+  if(VS&&VS.beda)p.push(`<span class="pill warn">Beda versi</span> ${esc(VS.xf)} (dipakai) dan ${esc(VS.pf)} berbeda pada ${VS.D.length} sub kegiatan; Rancangan APBD Excel Rp${fmt(VS.tot[2][0])}, PDF Rp${fmt(VS.tot[2][1])}.`);
+  if(p.length)h=h.replace(/<\/section>\s*$/,`<p class="small" style="margin:6px 0 0">${p.join('<br>')}</p></section>`);}catch(e){console.warn('l8H155',e);}return h;};}
+{const _wi155=workItems;workItems=function(){if(C&&C._wk)return C._wk;const W=_wi155.apply(this,arguments);try{if(jenis()==='murni'){const o=l8Cur();const VS=l8Versi();
+  if(VS&&VS.beda)W.push({id:'L8-VERSI',kat:'Perlu dicek',masalah:`Lampiran VIII Excel dan PDF berbeda versi (${VS.D.length} sub kegiatan; Rancangan APBD Rp${fmt(VS.tot[2][0])} vs Rp${fmt(VS.tot[2][1])})`,nilai:Math.abs(VS.tot[2][0]-VS.tot[2][1]),tabel:'Konsistensi Sub Kegiatan dalam RKPD, KUA dan PPAS dan RAPBD',kes:'Lengkap',hasil:'Perlu dicek',next:'Pastikan versi Lampiran VIII sama dengan Raperda yang dievaluasi; aplikasi memakai Excel',go:{tab:'anomali',anchor:'v125-l8t'},sev:'rendah'});
+  if(o&&o.ctl&&o.ctl.bad.length)W.push({id:'L8-BACA',kat:'Perlu dicek',masalah:`Kendali pembacaan Lampiran VIII: ${o.ctl.bad.length} baris kegiatan tidak sama dengan jumlah sub kegiatannya`,nilai:0,tabel:'Konsistensi Sub Kegiatan dalam RKPD, KUA dan PPAS dan RAPBD',kes:'Lengkap',hasil:'Perlu dicek',next:'Periksa baris Lampiran VIII: '+o.ctl.bad.slice(0,3).map(x=>x.c).join('; '),go:{tab:'anomali',anchor:'v125-l8t'},sev:'rendah'});}}catch(e){console.warn(e);}if(C)C._wk=W;return W;};}
+/* Tabel 70A: keterangan pergeseran pagu */
+{const _s155=sinkL8;sinkL8=function(){const Z=_s155.apply(this,arguments);try{if(Z){for(const x of Z.T.L)if(x.geser){const s=Z.M.sub.get(x.opd+'|'+x.sc);if(s)s.geser=x.geser;}}}catch(e){}return Z;};}
 </script>
 </body></html>
