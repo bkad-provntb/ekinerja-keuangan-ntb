@@ -190,7 +190,7 @@ details summary{cursor:pointer;font-weight:600}
 
 <header class="top">
   <div class="wrap topin">
-    <div class="brandw"><span id="logoL" class="logo"></span><div class="brand"><b>E-KINERJA KEUANGAN KABUPATEN/KOTA</b><span>Provinsi Nusa Tenggara Barat · Bina Evaluasi Keuangan Kabupaten/Kota · <span id="appVer">Versi 151 (6 Desember 2026)</span></span></div><span id="logoR" class="logo"></span></div><input type="file" id="logoIn" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
+    <div class="brandw"><span id="logoL" class="logo"></span><div class="brand"><b>E-KINERJA KEUANGAN KABUPATEN/KOTA</b><span>Provinsi Nusa Tenggara Barat · Bina Evaluasi Keuangan Kabupaten/Kota · <span id="appVer">Versi 158 (9 Desember 2026)</span></span></div><span id="logoR" class="logo"></span></div><input type="file" id="logoIn" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
     <div class="ctrls">
       <label class="f">Daerah · tahun<select id="selDs"></select></label>
       <label class="f">Perangkat Daerah<select id="selSkpd"></select></label>
@@ -5525,10 +5525,12 @@ async function ocrPage(pg){const W=await ocrWorker();const vp=pg.getViewport({sc
     for(const w of ws){nw++;if(w.confidence<60){low++;if(lowW.length<12)lowW.push(w.text);}const x=w.bbox.x0/2.2;if(cur&&w.bbox.x0-cur.x1<ch*2.2){cur.s+=' '+w.text;cur.x1=w.bbox.x1;cur.cf=Math.min(cur.cf,w.confidence);}else{cur={x,s:w.text,x1:w.bbox.x1,cf:w.confidence};it.push(cur);}}
     for(const o of it){o.w=(o.x1/2.2)-o.x;delete o.x1;}L.push({y:-(ln.bbox?ln.bbox.y0:0)/2.2,h:ln.bbox?(ln.bbox.y1-ln.bbox.y0)/2.2:10,it,cf:ln.confidence});}
   cv.width=cv.height=0;return {L,conf:Math.round(D.confidence||0),low,nw,lowW};}
+/* v158: sebagian cetak SIPD (contoh Lampiran I Penjabaran Kab. Lombok Barat 2027 halaman 17) menyimpan teks per huruf; huruf yang bersambung (jarak < 1,2 pt) disatukan kembali menjadi kata/angka sebelum baris dibaca. Dulu baris terbaca "5 . 4 B E L A N J A" sehingga Belanja Transfer dan Penerimaan Pembiayaan tidak terbaca dan total belanja berkurang. */
+function pdfGlyphJoin(it,k){k=k||'s';let n=0;for(let i=0;i+1<it.length;i++){const a=it[i],b=it[i+1];const g=b.x-(a.x+(a.w||0));if(!(a.w>0)||!(a._g||String(a[k]).length===1||String(b[k]).length===1))continue;if(g<1.2&&g>-2.5){a[k]=String(a[k])+String(b[k]);a.w=Math.max(a.x+a.w,b.x+(b.w||0))-a.x;a._g=1;it.splice(i+1,1);i--;n++;}}return n;}
 pdfText=async function(file,opt={}){await needLib('pdf');const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const N=doc.numPages;const P=[],emp=[];let ocrN=0,ocrErr='';
   for(let i=1;i<=N;i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();const L=[];
     for(const it of tc.items){if(!it.str||!it.str.trim())continue;const y=it.transform[5],x=it.transform[4],h=Math.hypot(it.transform[2],it.transform[3])||it.height||10;let l=L.find(l=>Math.abs(l.y-y)<3);if(!l)L.push(l={y,h,it:[]});l.it.push({x,s:it.str,w:it.width||0});}
-    L.sort((a,b)=>b.y-a.y);for(const l of L)l.it.sort((a,b)=>a.x-b.x);
+    L.sort((a,b)=>b.y-a.y);for(const l of L){l.it.sort((a,b)=>a.x-b.x);pdfGlyphJoin(l.it,'s');}
     const pp={p:i,src:'teks',conf:100,fail:[],join:0};
     if(!L.length){emp.push(i);pp.src='gambar';pp.conf=0;
       if(opt.ocr!==false&&ocrN<(opt.max||OCR_MAX)){try{if(opt.prog)opt.prog(i,N);const o=await ocrPage(pg);ocrN++;if(o.L.length){L.push(...o.L);pp.src='ocr';pp.conf=o.conf;if(o.low)pp.fail.push(`${o.low} dari ${o.nw} kata kurang jelas${o.lowW.length?': '+o.lowW.join(', '):''}`);}else pp.fail.push('Halaman gambar tanpa teks yang dapat dikenali');}catch(e){ocrErr=e.message||String(e);pp.fail.push('OCR tidak dapat dijalankan: '+ocrErr);}}
@@ -6229,7 +6231,7 @@ async function penPdf(file){await needLib('pdf');const doc=await pdfjsLib.getDoc
   for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();const L=[];
     for(const it of tc.items){const t=String(it.str||'').trim();if(!t)continue;const x=it.transform[4],y=it.transform[5];if(/SIPD-RI: dicetak/i.test(t)){foot=foot||t;continue;}if(/^Halaman \d+$/.test(t))continue;
       let l=L.find(l=>Math.abs(l.y-y)<2);if(!l)L.push(l={y,it:[]});l.it.push({x,t,w:+it.width||0});}
-    L.sort((a,b)=>b.y-a.y);for(const l of L)l.it.sort((a,b)=>a.x-b.x);
+    L.sort((a,b)=>b.y-a.y);for(const l of L){l.it.sort((a,b)=>a.x-b.x);pdfGlyphJoin(l.it,'t');}
     for(const l of L){const tx=l.it.map(o=>o.t).join(' ');if(!dae){const m=tx.match(/PEMERINTAH\s+((?:KABUPATEN|KOTA)\s+[A-Z ]+)/);if(m)dae=normDaerah(m[1].trim());}if(!ta){const m=tx.match(/TAHUN ANGGARAN\s+(20\d\d)/);if(m)ta=m[1];}}
     /* v153: letak kolom ditentukan per halaman (median baris mulai 19 sel di halaman itu) dan per baris (baris mulai 19 sel memakai letak selnya sendiri); dulu satu letak kolom dari baris pertama dokumen dipakai untuk semua halaman, padahal cetak SIPD menyusun lebar kolom per halaman */
     const S19=[];for(const l of L){const isStart=/^\d+$/.test(l.it[0].t)&&l.it.some(o=>AK.test(o.t));if(isStart&&l.it.length===19)S19.push(l.it.map(o=>o.x));}
@@ -6312,7 +6314,7 @@ function pjbType(t){const u=t.toUpperCase();return /HIBAH BERUPA UANG/.test(u)?{
 async function penPjb(file){await needLib('pdf');const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;let typ=null,dae='',ta='',foot='',lamp='';const rows=[];let skpd='',sub='',expect='skpd',ctl=0,subBuf=[];
   for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();const L=[];
     for(const it of tc.items){const t=String(it.str||'').trim();if(!t)continue;const x=it.transform[4],y=it.transform[5],w=it.width||0;if(/SIPD-RI: dicetak/i.test(t)){foot=foot||t;continue;}if(/^Halaman \d+$/.test(t))continue;let l=L.find(l=>Math.abs(l.y-y)<2);if(!l)L.push(l={y,it:[]});l.it.push({x,t,w});}
-    L.sort((a,b)=>b.y-a.y);for(const l of L){l.it.sort((a,b)=>a.x-b.x);l.tx=l.it.map(o=>o.t).join(' ');}
+    L.sort((a,b)=>b.y-a.y);for(const l of L){l.it.sort((a,b)=>a.x-b.x);pdfGlyphJoin(l.it,'t');l.tx=l.it.map(o=>o.t).join(' ');}
     const hi=L.findIndex(l=>/NAMA PENERIMA/i.test(l.tx)&&/JUMLAH/i.test(l.tx));if(hi<0)continue;
     for(const l of L.slice(0,hi)){const tx=l.tx;if(!typ)typ=pjbType(tx);if(!lamp){const m=tx.match(/Lampiran\s+([IVX]+[a-c]?)\s*:/i);if(m)lamp=m[1];}if(!dae){const m=tx.match(/\b((?:KABUPATEN|KOTA)\s+[A-Z ]+?)\s*$/);if(m&&!/PEMBERI/.test(tx))dae=normDaerah(m[1].trim());}if(!ta){const m=tx.match(/TAHUN ANGGARAN\s+(20\d\d)/);if(m)ta=m[1];}}
     if(!typ)typ=pjbType(L.slice(0,hi).map(l=>l.tx).join(' '));
