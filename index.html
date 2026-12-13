@@ -8222,5 +8222,24 @@ function l8Why(ta,mode){const g=l8Diag(ta);const di=dsInfo();
   if(mode==='saran')return `${sebab[0].toUpperCase()+sebab.slice(1)}. ${minta}`;
   if(mode==='t70')return `Kolom Rancangan APBD dari data (25 sub kegiatan dengan pagu terbesar); kolom RKPD dan KUA-PPAS belum terisi karena ${sebab}. ${minta}`;
   return `Kolom RAPBD dihitung dari data; kolom RKPD dan KUA-PPAS belum terisi karena ${sebab}. ${minta}`;}
+
+/* v158 (11 Des 2026): laporan SIPD (Lampiran Tematik, Rekapitulasi, Rangkuman) milik daerah atau TA lain.
+   Kasus Kabupaten Lombok Utara TA 2027: paket kerja memuat Lampiran Tematik Kabupaten Lombok Timur. srcGuard (v143) sudah mencegah angkanya
+   masuk hitungan, tetapi tab Unggah Data masih menulis "Terbaca" dan "Mengisi 2 isian panel" dengan belanja pegawai Rp1.285.335.120.382 (39,89%),
+   seolah-olah angka daerah aktif. Kini berkas tersebut ditandai tidak dipakai, menyebut daerah/TA pemiliknya, dan hanya isian yang benar-benar
+   berasal dari berkas itu yang dihitung. Hitungan dan output tidak berubah. */
+function lain158(name){try{const di=dsInfo();if(!di||!di.daerah||/fiktif/i.test(S.ds||''))return '';const p=srcTA(name)||{};if(rsOkDs(p))return '';
+  const bd=p.daerah&&norm(normDaerah(p.daerah))!==norm(normDaerah(di.daerah)),bt=p.ta&&String(p.ta)!==String(di.ta);
+  return [bd?p.daerah:di.daerah,bt?'TA '+p.ta:'TA '+di.ta].join(' ');}catch(e){return '';}}
+function usedLive158(d){const A=(S.doc&&S.doc.auto)||{};return (d.used||[]).filter(k=>!String(k).startsWith('sipd_')||A[k]===d.name);}
+function lainMsg158(name){const di=dsInfo();return `Berkas ini milik ${lain158(name)}, bukan ${di.daerah} TA ${di.ta}; angkanya tidak dipakai untuk daerah aktif dan tidak mengisi panel.`;}
+{const _dr=docReport;docReport=function(d){const u=d.used;d.used=usedLive158(d);let o;try{o=_dr.apply(this,arguments);}finally{d.used=u;}
+  try{if(o&&d.F&&Object.keys(d.F).length&&lain158(d.name)){o.st='off';o.pakai=['Tidak dipakai (daerah atau tahun anggaran lain)'];o.isi=o.isi.map(x=>'Angka milik '+lain158(d.name)+': '+x);o.warn=[lainMsg158(d.name)];}}catch(e){}return o;};}
+{const _fr=fileReport;fileReport=function(f){const o=_fr.apply(this,arguments);try{if(o&&f.xrek&&Object.keys(f.xrek.F||{}).length&&lain158(f.name)){o.st='off';o.pakai=['Tidak dipakai (daerah atau tahun anggaran lain)'];o.isi=o.isi.map(x=>'Angka milik '+lain158(f.name)+': '+x);o.warn=[lainMsg158(f.name)];}}catch(e){}return o;};}
+{const _dh=docsH;docsH=function(){const keep=(S.docs||[]).map(d=>[d,d.used]);try{for(const d of S.docs||[])d.used=usedLive158(d);let h=_dh.apply(this,arguments);
+  try{for(const d of S.docs||[]){if(!d.F||!Object.keys(d.F).length)continue;const l=lain158(d.name);if(!l)continue;const k=`<tr><td class="small">${esc(d.name)}</td>`;h=h.replace(k,`<tr class="muted"><td class="small">${esc(d.name)}<br><span style="color:var(--warn)">milik ${esc(l)}; tidak dipakai</span></td>`);}}catch(e){}return h;}finally{for(const [d,u] of keep)d.used=u;}};}
+/* panel Arah analisis: berkas milik daerah lain tidak dicantumkan sebagai sumber tabel daerah aktif */
+function daeLain158(n){try{const di=dsInfo();if(!di||!di.daerah||/fiktif/i.test(S.ds||''))return false;const f=(S.files||[]).find(x=>x.name===n);if(f&&f._autoOff)return true;const p=srcTA(n)||{};return !!(p.daerah&&!daerahSama(p.daerah,di.daerah));}catch(e){return false;}}
+{const _as=arahSrc;arahSrc=function(){const L=_as.apply(this,arguments);try{return L.filter(x=>!daeLain158(x.n));}catch(e){return L;}};}
 </script>
 </body></html>
